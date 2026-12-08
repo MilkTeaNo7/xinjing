@@ -1,101 +1,107 @@
-# 心镜 InnerScope
+# InnerScope (心镜)
 
-一个深色像素手绘风的轻量心理测试网站。21 份测试、590 道题，答题结束后生成可保存、可回顾的结果卡片。没有账号系统，不上传答案，所有记录只留在当前浏览器。
+A lightweight, self-hosted mental health self-assessment site with a dark, hand-drawn pixel aesthetic. It includes 21 tests and 590 questions, and turns your answers into a readable result card you can review and save. There is no account system and no backend: answers and records stay only in your browser.
 
-界面关键词：`深色终端` / `像素字体` / `粉笔线框` / `彩色描边标签` / `手绘涂鸦`。
+The interface is available in **English (default)** and **Chinese**, with a language switch in the top-right corner. Your choice is remembered locally.
 
-## 打开方式
+Keywords: `dark terminal` / `pixel-style accents` / `chalky outlines` / `colored tags` / `hand-drawn doodles`.
 
-### 方式一：直接打开
+## Getting started
 
-双击 `index.html` 即可。页面完全由本地 HTML / CSS / JavaScript 组成，不需要联网。
+### Option 1: Open the file directly
 
-### 方式二：本地服务器（推荐）
+Open `index.html` in a browser. The site is plain HTML, CSS, and JavaScript and works offline.
 
-在当前目录运行：
+### Option 2: Local server (recommended)
 
 ```bash
 node server.js
 ```
 
-然后打开 <http://127.0.0.1:5178>。如需换端口：
+Then visit <http://127.0.0.1:5178>. To use a different port:
 
 ```bash
-set PORT=8080 && node server.js
+PORT=8080 node server.js
 ```
 
-## 包含的测试
+## Included tests
 
-| 测试 | 主题 | 题量 | 结果形式 |
+| Test | Topic | Items | Result format |
 | --- | --- | --- | --- |
-| MBTI 人格倾向 | 人格 | 48 | 16 型人格 + 四维倾向 |
-| 大五人格画像 | 人格 | 20 | 五维雷达 + 倾向解读 |
-| 压力与情绪自检 | 情绪 | 12 | 压力指数 + 恢复资源建议 |
-| 亲密关系模式 | 关系 | 16 | 依恋倾向 + 关系建议 |
-| 职业兴趣光谱 | 职业 | 24 | 霍兰德三码 + 方向探索 |
-| SCL-90 症状自评 | 筛查 | 90 | 九因子雷达 + 总症状分 |
-| PHQ-9 抑郁筛查 | 筛查 | 9 | 0–27 分 + 五级严重度 |
-| PDQ-4+ 人格筛查 | 筛查 | 107 | 12 维筛查得分 + 界值提示 |
-| GAD-7 焦虑筛查 | 筛查 | 7 | 0–21 分 + 四级严重度 |
-| MDQ 双相筛查 | 筛查 | 15 | 三项条件判定 + 症状分布 |
-| ITQ 创伤反应筛查 | 筛查 | 13 | ICD-11 算法判定 PTSD/CPTSD |
+| MBTI Personality Tendencies | Personality | 48 | 16 types + four dimensions |
+| Big Five Personality Profile | Personality | 20 | Five-factor radar + interpretation |
+| Stress & Mood Check | Mood | 12 | Stress index + recovery resources |
+| Relationship Patterns | Relationships | 16 | Attachment style + relationship advice |
+| Career Interest Spectrum | Career | 24 | Holland code + direction exploration |
+| SCL-90 Symptom Self-Assessment | Screening | 90 | Nine-factor radar + total symptom score |
+| PHQ-9 Depression Screening | Screening | 9 | 0–27 + five severity levels |
+| PDQ-4+ Personality Screening | Screening | 107 | 12 dimensions + cutoff flags |
+| GAD-7 Anxiety Screening | Screening | 7 | 0–21 + four severity levels |
+| MDQ Bipolar Screening | Screening | 15 | Three-condition rule + symptom distribution |
+| ITQ Trauma Reaction Screening | Screening | 13 | ICD-11 algorithm for PTSD / CPTSD |
 
-### 临床筛查模块说明
+### Notes on the screening modules
 
-- **SCL-90**：90 项症状自评，5 级计分（1–5），计算总分、总均分、阳性项目数与 9 个因子分（另附睡眠/饮食 7 项）。结果页按常用参考给出筛查提示：总分 > 160、阳性项目数 > 43，或任一因子均分 > 2。
-- **PHQ-9**：9 个条目，回顾过去两周，0–3 计分，总分 0–27，按 0–4 / 5–9 / 10–14 / 15–19 / 20–27 分为五级。第 9 题涉及自伤念头，选择「有」时结果页会给出安全提示。
-- **PDQ-4+**：中文修订版共 107 个是/否条目，覆盖 12 个维度；第 106、107 题为组合条目。采用常用划界分：反社会型 ≥ 3，偏执型、分裂样、回避型、强迫型、被动攻击型 ≥ 4，分裂型、边缘型、表演型、自恋型、依赖型、抑郁型 ≥ 5。
-- **GAD-7**：7 个条目，回顾过去两周，0–3 计分，总分 0–21，按 0–4 / 5–9 / 10–14 / 15–21 分为四级。总分 ≥10 为常用切分点，Cochrane 系统评价汇总敏感性约 0.64、特异性约 0.91。
-- **MDQ**：13 个躁狂/轻躁狂症状条目 + 「症状同时性」和「功能影响」两个判定项。常用阳性标准需三项同时成立：症状 ≥7 项、同时性为「是」、功能影响为「是」。特异性约 93%–95% 但敏感性约 43%–58%，因此阳性较可靠、阴性不能排除双相障碍。
-- **ITQ**：ICD-11 框架下的 12 个症状条目 + 1 个功能影响题。不使用总分截断，而是按诊断算法判定：症状达到「中等程度」(≥2) 才算存在；PTSD 需再体验、回避、威胁感各至少一项且存在功能损害；CPTSD 在此基础上还需情绪调节、自我认知、人际关系各至少一项。结果表述为「可能病例」，不是诊断。
+- **SCL-90**: 90 symptoms rated 1–5. Produces a total score, global severity index, positive item count, and nine factor scores, plus seven sleep/appetite items. Screening flags use common references: total > 160, positive items > 43, or any factor mean > 2.
+- **PHQ-9**: Nine items about the past two weeks, scored 0–3 for a total of 0–27, split into 0–4 / 5–9 / 10–14 / 15–19 / 20–27. Item 9 asks about self-harm thoughts; when endorsed, the result page shows a safety message.
+- **PDQ-4+**: The Chinese revision contains 107 yes/no items across 12 dimensions (items 106–107 are combined items). Common cutoffs: antisocial ≥ 3; paranoid, schizoid, avoidant, obsessive-compulsive, and passive-aggressive ≥ 4; schizotypal, borderline, histrionic, narcissistic, dependent, and depressive ≥ 5.
+- **GAD-7**: Seven items about the past two weeks, scored 0–3 for a total of 0–21, split into 0–4 / 5–9 / 10–14 / 15–21. A score of ≥10 is the commonly used cutoff; a Cochrane review reports sensitivity ≈ 0.64 and specificity ≈ 0.91.
+- **MDQ**: Thirteen manic/hypomanic symptom items plus two judge items (co-occurrence and functional impact). A common positive screen requires all three: ≥7 symptoms, co-occurrence = yes, and functional impact = yes. Specificity is about 93%–95% but sensitivity about 43%–58%, so a positive result is fairly reliable while a negative result cannot rule out bipolar disorder.
+- **ITQ**: Twelve ICD-11 symptom items plus one functional-impairment item. It does not use a total-score cutoff. A symptom counts only at "moderate" severity (≥2); PTSD requires at least one item each from re-experiencing, avoidance, and threat, plus functional impairment. CPTSD additionally requires one item each from affect regulation, self-concept, and relationships. The result says "probable case", not "diagnosis".
 
-筛查类结果只作初步参考，不能用于诊断。PDQ-4+ 的题目描述偏极端，阳性率受文化背景影响较大；SCL-90 与 PHQ-9 的分数也会随近期生活事件波动。如果你正经历持续困扰，请优先寻求专业心理服务。
+Screening results are for reflection only and are not diagnoses. PDQ-4+ items are deliberately extreme and positive rates vary across cultures; SCL-90 and PHQ-9 scores also fluctuate with recent life events. If you are struggling, please seek professional support.
 
-> 版权说明：SCL-90、PDQ-4+ 的条目与中文修订版权归原作者及出版/修订机构所有；PHQ-9、GAD-7 可免费使用，MDQ、ITQ 的使用请遵循原版权方规定。本项目为个人学习与自我了解用途，不用于商业或临床诊断。若需正式临床使用，请通过正规渠道获取授权版本。
+> Copyright note: The SCL-90 and PDQ-4+ items and their Chinese revisions belong to their original authors and publishers. PHQ-9 and GAD-7 are free to use; MDQ and ITQ usage should follow their rights holders. This project is for personal learning and self-reflection, not commercial or clinical diagnosis. For formal clinical use, obtain an authorized version through proper channels.
 
-## 功能
+## Features
 
-- 主题筛选、随机抽一份测试、答题进度、键盘数字键作答、上一题、退出确认
-- 结果页含像素风可视化图表（雷达 / 仪表盘 / 条形）、维度解读、优势 / 盲点 / 建议
-- 临床筛查结果额外提供分级、因子对比和危机资源提示
-- 一键保存 1080 × 1440 的结果卡片（PNG，深色像素风）
-- 复制结果文字
-- 我的记录：保存在 `localStorage`，支持回看与清空
-- 响应式布局，适配手机、平板与桌面
-- 支持减少动态效果的系统偏好，键盘焦点与语义标签可访问
+- Filter by topic, pick a random test, answer with number keys, go back one question, and confirm before quitting
+- Result pages with pixel-style radar / gauge / bar charts, dimension interpretation, strengths, blind spots, and suggestions
+- Extra grading, factor comparisons, and crisis resources for clinical screenings
+- Save an A4-ratio result card as a PNG (1680 × 2376), designed for readable text on phones
+- Copy result text to the clipboard
+- My Records: stored in `localStorage`, reviewable and clearable; only complete records are shown
+- Clicking a record expands the full result in place instead of navigating away
+- Responsive layout for phones, tablets, and desktops
+- Honors `prefers-reduced-motion`, with keyboard focus and semantic labels
+- English / Chinese interface with a persistent language preference
 
-## 文件结构
+## Project structure
 
 ```text
 .
-├── index.html              # 页面骨架、像素吉祥物与图标
-├── css/styles.css          # 深色像素风视觉系统与响应式规则
+├── index.html                 # Page shell, mascot, icons, language switch
+├── css/styles.css             # Visual system and responsive rules
 ├── js/
-│   ├── data.js             # 题库、类型资料、结果文案
-│   ├── engine.js           # 八套测试的计分与结果生成
-│   └── app.js              # 路由、答题、结果、记录、分享图
+│   ├── data.js                # Test library, type profiles, result copy
+│   ├── scales.js              # Scale definitions and items
+│   ├── engine.js              # Scoring and result generation
+│   ├── i18n.en.js             # English translation dictionary
+│   ├── i18n.fragments.js      # Static Chinese fragments for dynamic text
+│   ├── i18n.js                # Runtime i18n, toggle, persistence
+│   └── app.js                 # Routing, quiz, results, records, share card
 ├── assets/
 │   ├── favicon.svg
 │   └── fonts/
 │       ├── fusion-pixel.woff2
 │       └── OFL.txt
-├── server.js               # 零依赖本地预览服务器
-├── tests/engine.test.js    # 计分逻辑测试
+├── server.js                  # Zero-dependency local preview server
+├── tests/engine.test.js       # Scoring tests
 └── README.md
 ```
 
-## 字体
+## Fonts
 
-界面正文使用**系统无衬线字体**（Windows 优先「微软雅黑」，macOS 优先「苹方」，缺失时回退到 Noto Sans SC / 系统 UI 字体）。字号以「大字清晰」为原则：正文最小 16px、常用文字 18–20px，标题按 clamp 等比放大，导出的结果卡片同步使用大字号。早期版本使用缝合像素字体（Fusion Pixel Font），但该字体仅针对 12px 整数倍设计，在 13/15px 等尺寸下中文笔画会糊成一团，小字尤其难以辨认，因此已从界面与导出的结果卡片中停用。原字体文件仍保留在 `assets/fonts/`，其授权文本见 [OFL.txt](assets/fonts/OFL.txt)，项目主页：[TakWolf/fusion-pixel-font](https://github.com/TakWolf/fusion-pixel-font)。
+Body text uses the system sans-serif stack (Microsoft YaHei on Windows, PingFang on macOS, falling back to Noto Sans SC / system UI). The design favors large, legible text: body text starts at 16px, common text is 18–20px, and headings scale up responsively. The exported card uses the same large-type approach. Earlier releases used the Fusion Pixel Font, but it was designed for 12px integer sizes and became blurred at 13/15px, especially for Chinese, so it is no longer used in the interface or exported cards. The original font files remain in `assets/fonts/`; see [OFL.txt](assets/fonts/OFL.txt) and [TakWolf/fusion-pixel-font](https://github.com/TakWolf/fusion-pixel-font).
 
-## 测试
+## Tests
 
 ```bash
 node --test tests/engine.test.js
 ```
 
-覆盖题库数量、MBTI 16 型穷举、反向计分、压力区间极值、依恋主模式、职业兴趣代码，以及 SCL-90 / PHQ-9 / PDQ-4+ / GAD-7 / MDQ / ITQ 的计分边界、诊断算法、安全提示和非法输入校验。
+The suite covers library counts, all 16 MBTI types, reverse scoring, stress band extremes, attachment patterns, Holland codes, and the scoring boundaries, algorithms, safety messages, and invalid-input handling of SCL-90 / PHQ-9 / PDQ-4+ / GAD-7 / MDQ / ITQ.
 
-## 说明
+## Disclaimer
 
-这些测试是自我探索工具，不构成心理诊断或医疗建议。如果你正经历持续的心理困扰，请优先寻求专业心理服务。中国大陆可拨打全国统一心理援助热线 12356（以当地开通情况为准），紧急情况请拨打 120 / 110。
+These tests are tools for self-exploration. They are not psychological diagnoses or medical advice. If you are experiencing ongoing distress, please seek professional help. In mainland China, the national mental health support hotline is 12356 (subject to local availability); in an emergency, call 120 or 110.
