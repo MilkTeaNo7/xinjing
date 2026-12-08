@@ -508,7 +508,7 @@
 
     showView('test');
     window.scrollTo({ top: 0, behavior: 'auto' });
-    document.title = `${test.title} · 心镜 InnerScope`;
+    setDocumentTitle([T(test.title), APP_NAME()]);
     window.setTimeout(() => {
       if (els.introTitle && state.view === 'test') els.introTitle.setAttribute('tabindex', '-1');
     }, 10);
@@ -527,7 +527,7 @@
     els.testRunner.hidden = false;
     els.runnerTestName.textContent = state.test.title;
     els.questionTotal.textContent = String(state.test.count);
-    document.title = `答题中 · ${state.test.title} · 心镜`;
+    setDocumentTitle([isEnglish() ? 'In progress' : '答题中', T(state.test.title), CHROME_NAME()]);
     window.scrollTo({ top: 0, behavior: 'auto' });
     renderQuestion();
   }
@@ -803,17 +803,26 @@
     about: '关于心镜 · 心镜 InnerScope',
   };
 
+  // 浏览器标签页标题无法走 DOM 翻译（内容是多段拼装），这里直接按语言生成。
+  const APP_NAME = () => (isEnglish() ? 'InnerScope' : '心镜 InnerScope');
+  const CHROME_NAME = () => (isEnglish() ? 'InnerScope' : '心镜');
+  function setDocumentTitle(parts) {
+    document.title = parts.filter(Boolean).join(' · ');
+  }
+
   function routeSimpleView(name) {
     showView(name);
     if (name === 'discover') renderTestCards(state.filter);
     window.scrollTo(0, 0);
-    document.title = VIEW_TITLES[name];
+    document.title = T(VIEW_TITLES[name]);
   }
 
   function routeHome() {
     showView('home');
     updateRecordBadge();
-    document.title = '心镜 InnerScope · 看见自己，一次一点';
+    document.title = isEnglish()
+      ? 'InnerScope · See yourself, a little at a time'
+      : '心镜 InnerScope · 看见自己，一次一点';
     window.scrollTo(0, 0);
   }
 
@@ -828,7 +837,7 @@
         openRecordDetail(record);
         window.scrollTo(0, 0);
         const test = testById(record.testId);
-        document.title = `${record.result.headline} · ${test.title} · 心镜`;
+        setDocumentTitle([T(record.result.headline), T(test.title), CHROME_NAME()]);
         return;
       }
       showToast('这条记录已经找不到，可能已被清空');
@@ -840,7 +849,7 @@
     }
     state.activeRecord = null;
     window.scrollTo(0, 0);
-    document.title = '我的记录 · 心镜 InnerScope';
+    document.title = isEnglish() ? 'My records · InnerScope' : '我的记录 · 心镜 InnerScope';
   }
 
   function handleRoute() {
@@ -1056,12 +1065,23 @@
     }).join('')}</div>`;
   }
 
+  function roleSuffixFor(index) {
+    if (isEnglish()) return [' · Primary', ' · Secondary', ' · Supporting'][index] || '';
+    return ` ${['· 主方向', '· 次方向', '· 辅助'][index] || ''}`;
+  }
+
+  function chartAria(test, result) {
+    // 雷达图 aria-label：英文下用「title — dims」拼，避免出现「Title的…」这种中式英文。
+    if (isEnglish()) return `${T(test.title)} — ${T(result.dimsTitle || '')}`.trim();
+    return `${test.title}的${result.dimsTitle}`;
+  }
+
   function renderChart(result, test) {
     const chart = result.chart;
     if (!chart) return '';
     if (chart.type === 'paired') return pairedChartHtml(result.dimensions);
     if (chart.type === 'radar') {
-      return radarChartSvg(chart, result.tone, `${test.title}的${result.dimsTitle}`);
+      return radarChartSvg(chart, result.tone, chartAria(test, result));
     }
     if (chart.type === 'gauge') return gaugeChartSvg(chart, result.tone);
     if (chart.type === 'bars') return attachmentBarsHtml(chart);
@@ -1131,7 +1151,7 @@
       return `<article class="result-block roles">${eyebrow}${title}${intro}<div class="roles-grid">${block.items.map((item, itemIndex) => `
         <div class="role-item">
           <div class="role-top"><span class="role-code">${escapeHtml(item.code)}</span><span class="role-pct">${item.pct}%</span></div>
-          <h3>${escapeHtml(item.name)} ${['· 主方向', '· 次方向', '· 辅助'][itemIndex] || ''}</h3>
+          <h3>${escapeHtml(item.name)}${roleSuffixFor(itemIndex)}</h3>
           <div class="role-tags">${item.roles.map((role) => `<span>${escapeHtml(role)}</span>`).join('')}</div>
         </div>`).join('')}</div></article>`;
     }
@@ -1263,7 +1283,7 @@
 
         <section class="result-hero tone-${tone}">
           <div class="result-hero-copy">
-            <p class="result-eyebrow">${escapeHtml(result.label)} · ${formatDate(record.createdAt)}</p>
+            <p class="result-eyebrow">${escapeHtml(T(result.label))} · ${formatDate(record.createdAt)}</p>
             <h1 class="result-headline" tabindex="-1">${escapeHtml(result.headline)}</h1>
             <p class="result-tagline">${escapeHtml(result.tagline)}</p>
             <div class="result-chips">${chips.map((chip) => `<span>${escapeHtml(chip)}</span>`).join('')}</div>
