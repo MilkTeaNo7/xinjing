@@ -86,6 +86,9 @@ body::-webkit-scrollbar {
 }
 
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   margin: 0;
   min-width: 320px;
   background:
@@ -198,6 +201,10 @@ main,
 footer {
   position: relative;
   z-index: 1;
+}
+
+main {
+  flex: 1 0 auto;
 }
 
 .skip-link {
@@ -654,7 +661,7 @@ footer {
 .home-how-head .hl::after { display: none; }
 
 .home-quote {
-  padding-bottom: clamp(40px, 5vw, 64px);
+  padding-bottom: clamp(32px, 4vw, 48px);
 }
 
 /* 首页主视觉：非对称排版，第一行靠左、第二行靠右 */
@@ -744,53 +751,61 @@ html[lang="en"] .quote-statement .hl { margin-left: 0.22em; }
   padding-top: 0;
 }
 
-.home-how-head {
+.home-how-layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 54px;
-  align-items: end;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(36px, 6vw, 88px);
+  align-items: start;
   margin-top: var(--sp-8);
+}
+
+.home-how-head {
+  display: block;
+  margin-top: 0;
 }
 
 .home-how-head h2,
 .home-how-head h2.h2 {
   margin: 0;
-  font-size: clamp(30px, 3vw, 40px);
+  font-size: clamp(32px, 3.2vw, 44px);
   font-weight: 700;
-  line-height: 1.24;
+  line-height: 1.22;
   letter-spacing: 0.01em;
 }
 
 .home-how-head p {
-  max-width: 520px;
-  margin: 0 0 4px;
+  max-width: 430px;
+  margin: var(--sp-5) 0 0;
   color: var(--muted);
   font-size: var(--fs-lede);
   line-height: var(--lh-body);
 }
 
 .home-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(28px, 4.5vw, 64px);
-  margin-top: var(--sp-10);
+  display: flex;
+  flex-direction: column;
+  margin-top: 0;
 }
 
 .home-steps article {
   --step-tone: var(--mint);
   position: relative;
-  padding-top: 20px;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: clamp(16px, 2.4vw, 28px);
+  align-items: start;
+  padding: 0 0 var(--sp-6);
+  margin-bottom: var(--sp-6);
+  border-bottom: 1px dashed var(--line-soft);
 }
 
-.home-steps article::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 28px;
-  height: 2px;
-  background: var(--step-tone);
+.home-steps article:last-child {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: 0;
 }
+
+.home-steps article::before { display: none; }
 
 .home-steps article:nth-child(2) { --step-tone: var(--blue); }
 .home-steps article:nth-child(3) { --step-tone: var(--lilac); }
@@ -798,44 +813,24 @@ html[lang="en"] .quote-statement .hl { margin-left: 0.22em; }
 .home-step-num {
   display: block;
   color: var(--step-tone);
-  font-size: var(--fs-label);
-  letter-spacing: 0.12em;
+  font-size: clamp(30px, 3.4vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
 .home-steps h3 {
-  margin: 12px 0 0;
-  font-size: var(--fs-h3);
+  margin: 3px 0 0;
+  font-size: clamp(20px, 1.8vw, 24px);
   font-weight: 700;
   line-height: var(--lh-snug);
 }
 
 .home-steps p {
-  margin: 10px 0 0;
+  margin: var(--sp-2) 0 0;
   color: var(--muted);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
-}
-
-.home-privacy {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: var(--sp-5);
-  padding: 14px 16px;
-  border: 1px solid rgba(139, 227, 176, 0.3);
-  background: rgba(139, 227, 176, 0.035);
-}
-
-.home-privacy p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-}
-
-.home-privacy strong {
-  color: var(--mint);
-  font-weight: 400;
 }
 
 /* ---------------- Sections ---------------- */
@@ -898,12 +893,15 @@ html[lang="en"] .quote-statement .hl { margin-left: 0.22em; }
 }
 
 .section-aside {
-  padding-bottom: 4px;
+  /* 筛选按钮在上、标签在下，并整块贴到标题所在行的顶端。 */
+  align-self: start;
+  padding: 0;
   text-align: right;
 }
 
 .aside-label {
-  margin-bottom: var(--sp-3);
+  margin-top: var(--sp-2);
+  margin-bottom: 0;
   color: var(--muted-dim);
   font-size: var(--fs-micro);
   letter-spacing: 0.08em;
@@ -1389,7 +1387,8 @@ html[lang="en"] .quote-statement .hl { margin-left: 0.22em; }
 /* ---------------- Footer ---------------- */
 
 .site-footer {
-  margin-top: 20px;
+  flex: none;
+  margin-top: auto;
   padding: 38px 0 24px;
   border-top: 1px dashed var(--line-soft);
   background: var(--bg-deep);
@@ -1639,9 +1638,10 @@ html[lang="en"] .quote-statement .hl { margin-left: 0.22em; }
 }
 
 .intro-meta {
-  margin-top: 10px;
-  color: var(--muted-dim);
-  font-size: var(--fs-micro);
+  margin-top: 12px;
+  color: var(--ink-dim);
+  font-size: var(--fs-body);
+  letter-spacing: 0.02em;
   text-align: center;
 }
 
@@ -2252,14 +2252,14 @@ kbd {
 }
 
 .result-chips span {
-  padding: 0 var(--sp-3);
+  padding: 0 var(--sp-4);
   border: 1px solid var(--tone);
   color: var(--muted);
-  font-size: var(--fs-label);
+  font-size: var(--fs-body);
   letter-spacing: 0.02em;
   display: inline-flex;
   align-items: center;
-  height: 28px;
+  height: 38px;
 }
 
 .result-art {
@@ -2773,7 +2773,7 @@ kbd {
 
 .trait-bar {
   display: grid;
-  grid-template-columns: 40px 72px minmax(40px, 1fr) 40px;
+  grid-template-columns: 40px 72px minmax(40px, 1fr) 68px;
   align-items: center;
   gap: 8px;
 }
@@ -2807,6 +2807,7 @@ kbd {
   color: var(--muted);
   font-size: 13px;
   text-align: right;
+  white-space: nowrap;
 }
 
 .trait-bar.is-highlight .trait-name,
@@ -2835,11 +2836,13 @@ kbd {
   border-bottom: 1px dashed var(--line-faint);
 }
 
-/* 带实质说明的条目仍占满整行，避免两列里挤进长段落 */
+/* 带实质说明的条目仍占满整行，避免两列里挤进长段落。
+   标题列宽度由 JS 按整份列表里最宽的标签算好写进 --label-col：
+   既把省下的宽度留给说明（短说明不折行），又保证各行说明左缘对齐。 */
 .dimension-row.has-note {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 148px minmax(0, 1fr);
+  grid-template-columns: var(--label-col, 148px) minmax(0, 1fr);
   gap: var(--sp-3);
 }
 
@@ -3143,46 +3146,13 @@ kbd {
   box-shadow: var(--shadow-hard);
 }
 
-.result-block.prose {
-  grid-column: span 7;
-  padding: var(--sp-6);
-}
-
-.result-block.tags,
-.result-block.list {
-  grid-column: span 5;
-}
-
-.result-block.duo {
-  grid-column: span 7;
-}
-
-.result-block.tips,
-.result-block.roles,
-.result-block.note {
-  grid-column: span 12;
-}
-
-.result-blocks.layout-attachment .result-block.list {
+/* 列宽由渲染层按配对情况计算：并排各占一半，落单占满整行，任何测试都不留空白。
+   （媒体查询里统一改成单列，靠源码顺序覆盖这里。） */
+.result-block.span-6 {
   grid-column: span 6;
 }
 
-.result-blocks.layout-stress .result-block.list,
-.result-blocks.layout-stress .result-block.tips,
-.result-blocks.layout-stress .result-block.duo {
-  grid-column: span 12;
-}
-
-.result-blocks.layout-career .result-block.prose,
-.result-blocks.layout-career .result-block.roles,
-.result-blocks.layout-career .result-block.list,
-.result-blocks.layout-scl90 .result-block.duo,
-.result-blocks.layout-phq9 .result-block.duo,
-.result-blocks.layout-pdq4 .result-block.duo {
-  grid-column: span 12;
-}
-
-.result-blocks.layout-career .result-block.tips {
+.result-block.span-12 {
   grid-column: span 12;
 }
 
@@ -3198,8 +3168,8 @@ kbd {
 }
 
 .result-block.prose p:not(.block-eyebrow) {
-  color: var(--muted);
-  font-size: var(--fs-body);
+  color: var(--ink-dim);
+  font-size: 18px;
   line-height: var(--lh-body);
 }
 
@@ -3480,7 +3450,7 @@ kbd {
 /* ---------------- Records ---------------- */
 
 .view-records {
-  padding: 24px 0 24px;
+  padding: 12px 0 24px;
 }
 
 /* 独立页面：测试库 / 关于心镜 */
@@ -3489,14 +3459,15 @@ kbd {
   padding: 24px 0 80px;
 }
 .view-about { padding-bottom: 32px; }
-.view-discover { padding-bottom: 16px; }
+/* 测试库页把筛选块贴到头部下边线：去掉视图与区块的双重上间距。 */
+.view-discover { padding-top: 0; padding-bottom: 16px; }
 
 .view-about .view-back {
   padding-bottom: var(--sp-4);
 }
 
 .view-discover .discover {
-  padding-top: var(--sp-6);
+  padding-top: var(--sp-3);
   padding-bottom: var(--sp-3);
 }
 
@@ -3516,61 +3487,261 @@ kbd {
 
 .records-head-grid {
   display: grid;
-  grid-template-columns: 440px minmax(0, 1fr);
+  grid-template-columns: 1fr;
   align-items: center;
   gap: var(--sp-8);
 }
 
-.records-head h1 {
-  font-size: var(--fs-display);
+/* 参考首页引言样式：引号 + 大号圆润粗体 + 薄荷绿高亮 */
+.records-head h1.records-title-quote {
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  font-size: clamp(34px, 4vw, 52px);
   font-weight: 700;
-  line-height: 1.35;
   letter-spacing: 0.01em;
+  line-height: 1.16;
+  text-align: center;
+  /* 中文标题天然较短，英文会更宽：允许换行，避免压到右侧说明。 */
+  white-space: normal;
+}
+
+/* 标题引号：与首页大引语同款的“ ”，用于「我的记录」与测试库标题。 */
+.title-quote .quote-line {
+  display: block;
+  width: max-content;
+  max-width: 100%;
   white-space: nowrap;
 }
 
-/* 标题高亮词柔化：去掉点状下划线、收淡紫色，避免突兀 */
-.records-head h1 .hl::after { display: none; }
-.records-head h1 .hl-lilac { color: #cabcf0; }
+.title-quote .quote-line-left { padding-left: 0; }
 
-.records-head-aside {
-  align-self: end;
-  padding-bottom: 6px;
+.title-quote .quote-line-left::before {
+  content: "“";
+  margin-right: 0.06em;
+  color: var(--lilac);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.1em;
+  vertical-align: 0.08em;
 }
 
-.records-lede {
-  max-width: none;
-  margin-top: 0;
-  color: var(--muted);
-  font-size: var(--fs-lede);
-  line-height: var(--lh-body);
+.title-quote .quote-line-right {
+  margin-top: clamp(4px, 0.8vw, 10px);
 }
 
+.title-quote .quote-line-right::after {
+  content: "”";
+  margin-left: 0.06em;
+  color: var(--lilac);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.1em;
+  vertical-align: 0.08em;
+}
+
+.title-quote .hl::after { display: none; }
+
+/* 「我的记录」标题：整块在页内居中，第二行缩进到第一行之后，错开量与首页引语一致 */
+.records-title-quote {
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.records-title-quote .quote-line-right { margin-left: 4.7em; }
+
+.records-title-quote .hl-mint { color: var(--mint); }
+
+/* 测试库标题：整块在栏内居中，第二行缩进到第一行之后并略微错开 */
+.discover-title-quote {
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.discover-title-quote .quote-line-right { margin-left: 2.4em; }
+
+/* 宽屏下筛选项脱出栅格贴右上角，标题才能在整页容器里居中。 */
+@media (min-width: 1021px) {
+  .view-discover .section-head {
+    display: block;
+    position: relative;
+  }
+
+  /* 英文标题更长，右侧让出筛选项的宽度，避免压到按钮上。 */
+  html[lang="en"] .view-discover .section-head {
+    padding-right: 340px;
+  }
+
+  .view-discover .section-aside {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}
+
+/* 英文文案更长，收紧字号保证两行不溢出容器 */
+html[lang="en"] .title-quote { font-size: clamp(26px, 3vw, 38px); }
+html[lang="en"] .title-quote .quote-line { white-space: normal; }
+
+/* 记录份数：移到「最近记录」右侧，字号更大、颜色更亮。 */
 .records-meta {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 17px;
-  color: var(--muted-dim);
-  font-size: var(--fs-label);
+  gap: 0;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .records-meta b {
   color: var(--mint);
-  font-weight: 400;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 记录列表上方的小标题：左侧标题，右侧记录份数。 */
+.records-recent {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-top: var(--sp-6);
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--line-soft);
+}
+
+.records-recent h2 {
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .records-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 11px;
-  margin-top: 21px;
+  margin-top: 14px;
+}
+
+/* 记录页下方：按测试选择，展示历次因子对比表 */
+.record-factor {
+  margin-top: 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--bg-panel);
+  overflow: hidden;
+}
+
+.record-factor-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.record-factor-head h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.record-factor-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 6px 34px 6px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background-color: var(--bg-panel);
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 16px) center, calc(100% - 11px) center;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--ink);
+  font-size: var(--fs-label);
+  cursor: pointer;
+}
+
+.record-factor-select option {
+  background: var(--bg-panel);
+  color: var(--ink);
+}
+
+.record-factor-table {
+  overflow-x: auto;
+  padding: 0 16px 16px;
+}
+
+.factor-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-label);
+}
+
+.factor-table th,
+.factor-table td {
+  padding: 8px 10px;
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line-faint);
+}
+
+.factor-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.factor-date-day,
+.factor-date-time {
+  display: block;
+}
+
+.factor-date-time {
+  margin-top: 2px;
+  color: var(--ink-dim);
+  font-weight: 400;
+}
+
+.factor-table .factor-name {
+  width: 1%;
+  text-align: left;
+  color: var(--ink-dim);
+}
+
+.factor-table .factor-cell {
+  text-align: center;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 名称列按内容收窄，各日期列紧随其后按内容排布，末尾空列吸收剩余宽度，
+   让所有列都贴着左侧排布，行分隔线仍横贯整行。 */
+.factor-table .factor-date {
+  width: 1%;
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+.factor-table .factor-spacer {
+  width: auto;
+  padding: 0;
+}
+
+.factor-arrow {
+  margin-left: 4px;
+  color: var(--tone);
+  font-size: 11px;
 }
 
 /* 记录页内展开的结果详情：沿用结果页正文样式，顶部只多一条返回入口。 */
 .records-detail {
-  margin-top: 21px;
+  margin-top: 0;
 }
 
 .records-detail[hidden] {
@@ -3580,7 +3751,7 @@ kbd {
 .records-detail-top {
   display: flex;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 
 .records-detail-top .back-link {
@@ -3591,11 +3762,10 @@ kbd {
 }
 
 .record-card {
-  --card-pad: var(--sp-5);
+  --card-pad: var(--sp-4);
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 204px;
   padding: var(--card-pad);
   border: 1px solid var(--line-soft);
   border-top: 2px solid var(--tone);
@@ -3619,6 +3789,46 @@ kbd {
 .record-card:hover {
   border-color: var(--tone);
   box-shadow: 4px 4px 0 var(--tone-soft);
+}
+
+/* 卡片主体仍是链接，垃圾桶单独放在右下角，点击不会误开结果。 */
+.record-card-link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.record-delete {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted-dim);
+  cursor: pointer;
+  transition: color 0.16s, border-color 0.16s, background 0.16s;
+}
+
+.record-delete .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.record-delete:hover,
+.record-delete:focus-visible {
+  border-color: rgba(255, 146, 146, 0.34);
+  background: rgba(255, 146, 146, 0.08);
+  color: var(--danger);
 }
 
 .record-top {
@@ -3670,7 +3880,9 @@ kbd {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 19px;
+  /* 给右下角的垃圾桶留出位置，长标题不会压到图标下面。 */
+  padding-right: 44px;
+  margin-top: 14px;
 }
 
 .record-value {
@@ -3696,75 +3908,40 @@ kbd {
   line-height: 1.5;
 }
 
-.record-main p {
-  display: -webkit-box;
-  max-width: 280px;
-  margin-top: 4px;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.record-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px dashed var(--line-soft);
-  color: var(--muted-dim);
-  font-size: var(--fs-label);
-}
-
-.record-foot .icon {
-  width: 12px;
-  height: 12px;
-  color: var(--tone);
-  transition: transform 0.18s;
-}
-
-.record-card:hover .record-foot .icon {
-  transform: translateX(3px);
-}
-
+/* 没有记录时不画框：整行铺开，提示内容直接居中。 */
 .records-empty {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 330px;
-  margin-top: 21px;
-  padding: 30px;
-  border: 1px dashed var(--line);
-  background: rgba(236, 234, 223, 0.018);
+  min-height: 0;
+  margin-top: 0;
+  padding: 76px 24px 58px;
   text-align: center;
 }
 
 .records-empty-icon {
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
-  border: 1px solid var(--line);
+  width: 40px;
+  height: 40px;
   color: var(--muted);
 }
 
 .records-empty-icon svg {
-  width: 25px;
-  height: 25px;
+  width: 30px;
+  height: 30px;
 }
 
 .records-empty h2 {
-  margin-top: 17px;
+  margin-top: 15px;
   font-size: 24px;
   font-weight: 700;
 }
 
 .records-empty p {
-  max-width: 300px;
+  max-width: 330px;
   margin-top: 7px;
   color: var(--muted);
   font-size: var(--fs-body);
@@ -3772,7 +3949,7 @@ kbd {
 }
 
 .records-empty .btn {
-  margin-top: 17px;
+  margin-top: 22px;
 }
 
 .records-actions {
@@ -4054,7 +4231,6 @@ body.is-testing .site-footer {
     width: calc(50% - 6px);
     justify-self: center;
   }
-  .home-steps { grid-template-columns: 1fr; }
 }
 
 /* Local fix for the historical 1021–1180px 13px regression — no global scaling. */
@@ -4090,18 +4266,22 @@ body.is-testing .site-footer {
   }
   .section-head h2 { font-size: clamp(34px, 4.4vw, 42px); }
 
-  .home-how-head { grid-template-columns: 1fr; gap: var(--sp-5); }
+  .home-how-layout {
+    grid-template-columns: 1fr;
+    gap: var(--sp-8);
+  }
+  .home-how-head p { max-width: 620px; }
 
   .section { padding: var(--sp-10) 0; }
   .section-head { grid-template-columns: 1fr; gap: var(--sp-5); }
   .section-aside {
     display: flex;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--sp-4);
   }
-  .aside-label { margin-bottom: 0; }
-  .filters { margin-left: auto; }
+  .aside-label { margin-top: 3px; margin-bottom: 0; }
+  .filters { margin-left: 0; }
 
   .test-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4224,6 +4404,9 @@ body.is-testing .site-footer {
   .quote-statement { font-size: clamp(26px, 8vw, 36px); line-height: 1.25; }
   .quote-line-left { padding-left: 0; }
   .quote-line-right { margin-left: 0.6em; }
+  html[lang="en"] .quote-statement { font-size: clamp(24px, 7vw, 30px); }
+  html[lang="en"] .quote-line { width: auto; max-width: 100%; white-space: normal; }
+  html[lang="en"] .quote-line-right { margin-left: 0; margin-top: 6px; }
   .quote-foot { margin-top: 24px; }
   .aside-label { font-size: var(--fs-micro); }
   .home-how { padding-top: var(--sp-6); }
@@ -4231,7 +4414,7 @@ body.is-testing .site-footer {
   .section { padding: var(--sp-10) 0; }
   .section-head { gap: var(--sp-4); }
   .section-aside { display: block; }
-  .aside-label { margin-bottom: var(--sp-2); }
+  .aside-label { margin-top: var(--sp-2); margin-bottom: 0; }
   .filters { margin-left: 0; }
 
   .test-grid { grid-template-columns: 1fr; gap: var(--sp-3); }
@@ -4246,9 +4429,17 @@ body.is-testing .site-footer {
   .test-card h3 { font-size: 21px; }
   .test-watermark { font-size: 48px; bottom: 26px; }
 
-  .home-steps { gap: var(--sp-5); }
-  .home-steps article { padding-top: 18px; }
-  .home-privacy { align-items: flex-start; gap: var(--sp-2); padding: var(--sp-3); }
+  .home-how-layout {
+    grid-template-columns: 1fr;
+    gap: var(--sp-6);
+  }
+  .home-steps article {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: var(--sp-3);
+    padding-bottom: var(--sp-5);
+    margin-bottom: var(--sp-5);
+  }
+  .home-step-num { font-size: 28px; }
 
   .about-quote { padding: 18px 18px 22px; }
   .quote-mark { width: 46px; height: 32px; }
@@ -4345,21 +4536,15 @@ body.is-testing .site-footer {
 
   .records-head { padding-bottom: var(--sp-5); }
   .records-head-grid { grid-template-columns: 1fr; gap: var(--sp-4); }
-  .records-head-aside { align-self: start; padding-bottom: 0; }
-  .records-lede { margin-top: var(--sp-3); }
-  .records-meta { margin-top: var(--sp-3); }
   .records-list { gap: var(--sp-2); margin-top: var(--sp-4); }
-  .record-card { min-height: 178px; }
-  .record-main { gap: var(--sp-3); margin-top: var(--sp-4); }
-  .records-empty { min-height: 290px; padding: var(--sp-6); }
+  .record-main { gap: var(--sp-3); margin-top: var(--sp-3); }
+  .records-empty { padding: var(--sp-10) var(--sp-4) var(--sp-8); }
   .records-actions { align-items: flex-start; flex-direction: column; gap: var(--sp-1); }
 
   .modal-inner { padding: var(--sp-6) var(--sp-4); }
   .toast { bottom: var(--sp-4); font-size: var(--fs-micro); }
 
   /* Collapse every desktop two-column shell at the mobile tier. */
-  .home-how-head,
-  .home-steps,
   .section-head,
   .about-grid,
   .intro-card,
@@ -4410,3 +4595,5 @@ body.is-testing .site-footer {
     transition-duration: 0.01ms !important;
   }
 }
+
+

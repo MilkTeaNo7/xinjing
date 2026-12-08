@@ -4,87 +4,41 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>心镜 InnerScope · 内在观测终端</title>
-  <meta name="description" content="心镜是一个轻量的心理测试网站：人格倾向、大五人格、压力自检、亲密关系、职业兴趣，以及 SCL-90、PHQ-9、PDQ-4+、GAD-7、MDQ、ITQ 临床筛查模块。590 道题，二十一份只属于你的解读，所有答案只保存在本地。">
+  <meta name="description" content="心镜是一个轻量的心理测算网站：人格倾向、大五人格、压力自检、亲密关系、职业兴趣，以及 SCL-90、PHQ-9、PDQ-4+、GAD-7、MDQ、ITQ 临床筛查模块。590 道题，二十一份只属于你的解读，所有答案只保存在本地。">
   <meta name="theme-color" content="#191c19">
+  <meta http-equiv="Cache-Control" content="no-store">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <!-- 首屏先隐藏所有视图，等 JS 按路由选定后再显示，避免刷新时闪出默认页。-->
+  <style>html:not(.app-ready) .view { visibility: hidden; }</style>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/styles.css?v=20261210f">
+  <link rel="stylesheet" href="css/styles.css?v=20261212a">
 </head>
 <body>
   <div class="page-grain" aria-hidden="true"></div>
   <a class="skip-link" href="#main">跳到主要内容</a>
 
   <svg class="svg-sprite" aria-hidden="true" focusable="false">
-    <symbol id="icon-arrow" viewBox="0 0 24 24">
-      <path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="icon-arrow-left" viewBox="0 0 24 24">
-      <path d="M20 12H5M11 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="icon-clock" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
-      <path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="icon-list" viewBox="0 0 24 24">
-      <path d="M9 7h10M9 12h10M9 17h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-      <rect x="4" y="6" width="2" height="2" fill="currentColor"/><rect x="4" y="11" width="2" height="2" fill="currentColor"/><rect x="4" y="16" width="2" height="2" fill="currentColor"/>
-    </symbol>
-    <symbol id="icon-download" viewBox="0 0 24 24">
-      <path d="M12 4v11M7.5 11.5L12 16l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="icon-copy" viewBox="0 0 24 24">
-      <rect x="8" y="8" width="11" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
-      <path d="M16 8V6a1.5 1.5 0 00-1.5-1.5h-9A1.5 1.5 0 004 6v9A1.5 1.5 0 005.5 16.5H8" fill="none" stroke="currentColor" stroke-width="1.5"/>
-    </symbol>
-    <symbol id="icon-refresh" viewBox="0 0 24 24">
-      <path d="M19 8.5A8 8 0 105.2 14M19 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="icon-close" viewBox="0 0 24 24">
-      <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="icon-compass" viewBox="0 0 32 32">
-      <circle cx="16" cy="16" r="12.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
-      <circle cx="16" cy="16" r="1.8" fill="currentColor"/>
-      <path d="M20.6 11.4l-2.3 6.9-6.9 2.3 2.3-6.9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="icon-layers" viewBox="0 0 32 32">
-      <path d="M16 4.8l11 5.9-11 5.9-11-5.9zM5 16.6l11 5.9 11-5.9M5 22l11 5.9 11-5.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="icon-wave" viewBox="0 0 32 32">
-      <path d="M3.5 18c3.2 0 3.2-6 6.4-6s3.2 6 6.4 6 3.2-6 6.4-6 3.2 6 6.4 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-      <path d="M3.5 24c3.2 0 3.2-4 6.4-4s3.2 4 6.4 4 3.2-4 6.4-4 3.2 4 6.4 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".4"/>
-    </symbol>
-    <symbol id="icon-pulse" viewBox="0 0 32 32">
-      <path d="M3.5 18.5h5.2l2.5-7.5 4.2 13 3-9 2 3.5h6.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M3.5 14.5h3.2M25.3 14.5h3.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".45"/>
-    </symbol>
-    <symbol id="icon-cloud" viewBox="0 0 32 32">
-      <path d="M9.2 21.4h13.2a4.5 4.5 0 000-9 7 7 0 00-13.1-1.7 4.4 4.4 0 00-.1 10.7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-      <path d="M11.4 24.6v2.6M16 24.6v3.6M20.6 24.6v2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="icon-link" viewBox="0 0 32 32">
-      <path d="M13.5 18.5l5-5M12.2 22.4l-2.1 2.1a5.2 5.2 0 01-7.4-7.4l4.5-4.5a5.2 5.2 0 017.4 0M19.8 9.6l2.1-2.1a5.2 5.2 0 017.4 7.4l-4.5 4.5a5.2 5.2 0 01-7.4 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="icon-spark" viewBox="0 0 32 32">
-      <path d="M16 3.5c.7 7.5 4.8 11.6 12.5 12.5-7.7.9-11.8 5-12.5 12.5C15.3 21 11.2 16.9 3.5 16 11.2 15.1 15.3 11 16 3.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-      <path d="M25 3.5v4M23 5.5h4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="icon-check" viewBox="0 0 24 24">
-      <path d="M5 12.5l4.5 4.5L19 6.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="icon-inbox" viewBox="0 0 32 32">
-      <path d="M5 8.5h22v15H5zM5 19h6l2.2 3h5.6l2.2-3h6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="icon-trash" viewBox="0 0 24 24">
-      <path d="M5 7h14M9 7V4.8h6V7M7 7l1 13h8l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="icon-dice" viewBox="0 0 24 24">
-      <rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
-      <rect x="7" y="7" width="2" height="2" fill="currentColor"/><rect x="15" y="7" width="2" height="2" fill="currentColor"/><rect x="11" y="11" width="2" height="2" fill="currentColor"/><rect x="7" y="15" width="2" height="2" fill="currentColor"/><rect x="15" y="15" width="2" height="2" fill="currentColor"/>
-    </symbol>
-    <symbol id="icon-eye" viewBox="0 0 24 24">
-      <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.5"/>
-      <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
-    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-arrow-left" viewBox="0 0 24 24"><path d="M20 12H5M11 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-list" viewBox="0 0 24 24"><path d="M9 7h10M9 12h10M9 17h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><rect x="4" y="6" width="2" height="2" fill="currentColor"/><rect x="4" y="11" width="2" height="2" fill="currentColor"/><rect x="4" y="16" width="2" height="2" fill="currentColor"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11.5 12 16l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16 8V6a1.5 1.5 0 00-1.5-1.5h-9A1.5 1.5 0 004 6v9A1.5 1.5 0 005.5 16.5H8" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M19 8.5A8 8 0 1 0 5.2 14M19 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="icon-compass" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="16" cy="16" r="1.8" fill="currentColor"/><path d="M20.6 11.4l-2.3 6.9-6.9 2.3 2.3-6.9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-layers" viewBox="0 0 32 32"><path d="M16 4.8l11 5.9-11 5.9-11-5.9zM5 16.6l11 5.9 11-5.9M5 22l11 5.9 11-5.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-wave" viewBox="0 0 32 32"><path d="M3.5 18c3.2 0 3.2-6 6.4-6s3.2 6 6.4 6 3.2-6 6.4-6 3.2 6 6.4 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3.5 24c3.2 0 3.2-4 6.4-4s3.2 4 6.4 4 3.2-4 6.4-4 3.2 4 6.4 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".4"/></symbol>
+    <symbol id="icon-pulse" viewBox="0 0 32 32"><path d="M3.5 18.5h5.2l2.5-7.5 4.2 13 3-9 2 3.5h6.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 14.5h3.2M25.3 14.5h3.2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".45"/></symbol>
+    <symbol id="icon-cloud" viewBox="0 0 32 32"><path d="M9.2 21.4h13.2a4.5 4.5 0 000-9 7 7 0 00-13.1-1.7 4.4 4.4 0 00-.1 10.7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.4 24.6v2.6M16 24.6v3.6M20.6 24.6v2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="icon-link" viewBox="0 0 32 32"><path d="M13.5 18.5l5-5M12.2 22.4l-2.1 2.1a5.2 5.2 0 01-7.4-7.4l4.5-4.5a5.2 5.2 0 017.4 0M19.8 9.6l2.1-2.1a5.2 5.2 0 017.4 7.4l-4.5 4.5a5.2 5.2 0 01-7.4 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="icon-spark" viewBox="0 0 32 32"><path d="M16 3.5c.7 7.5 4.8 11.6 12.5 12.5-7.7.9-11.8 5-12.5 12.5C15.3 21 11.2 16.9 3.5 16 11.2 15.1 15.3 11 16 3.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M25 3.5v4M23 5.5h4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 6.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-inbox" viewBox="0 0 32 32"><path d="M5 8.5h22v15H5zM5 19h6l2.2 3h5.6l2.2-3h6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M9.2 3.5h5.6a1 1 0 0 1 .95.69l.6 1.81H19a.85.85 0 0 1 0 1.7H5a.85.85 0 0 1 0-1.7h2.65l.6-1.81a1 1 0 0 1 .95-.69Z" fill="currentColor"/><path d="M6.05 8.4h11.9l-.8 10.7a2.05 2.05 0 0 1-2.04 1.9H8.89a2.05 2.05 0 0 1-2.04-1.9l-.8-10.7Z" fill="currentColor"/></symbol>
+    <symbol id="icon-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="7" y="7" width="2" height="2" fill="currentColor"/><rect x="15" y="7" width="2" height="2" fill="currentColor"/><rect x="11" y="11" width="2" height="2" fill="currentColor"/><rect x="7" y="15" width="2" height="2" fill="currentColor"/><rect x="15" y="15" width="2" height="2" fill="currentColor"/></symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
   </svg>
 
   <header class="site-header" id="site-header">
@@ -93,7 +47,7 @@
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 40 40" shape-rendering="crispEdges">
             <path fill="#E8D471" d="M11 4h18v2h5v4h2v14h-2v4h-5v2H11v-2H6v-4H4V10h2V6h5z"/>
-            <path fill="#242722" d="M11 9h18v2h3v11h-2v3H10v-3H7V11h2V9z"/>
+            <path fill="#242722" d="M11 9h18v2h3v11h-2v3h-10v-3H7V11h2V9z"/>
             <rect x="13" y="13" width="4" height="6" fill="#8BE3B0"/>
             <rect x="23" y="13" width="4" height="6" fill="#8BE3B0"/>
             <rect x="18" y="21" width="4" height="2" fill="#E8D471"/>
@@ -103,7 +57,7 @@
             <rect x="31" y="17" width="3" height="4" fill="#E8D471"/>
           </svg>
         </span>
-        <span class="brand-text">心镜<small>INNER SCOPE / V1.0</small></span>
+        <span class="brand-text">心镜<small>V1.0</small></span>
       </a>
 
       <nav class="primary-nav" id="primary-nav" aria-label="主导航">
@@ -111,7 +65,7 @@
         <a class="nav-link" href="#/records"><span>02</span>我的记录 <b class="record-badge" id="nav-record-count" hidden>0</b></a>
       </nav>
 
-      <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / 语言">
+      <div class="lang-switch" id="lang-switch" role="group" aria-label="切换语言">
         <button type="button" data-lang="zh" aria-pressed="false">中文</button>
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
       </div>
@@ -132,8 +86,8 @@
               <span class="quote-stamp" aria-hidden="true">NO JUDGEMENT / NO LABELS</span>
             </div>
             <blockquote class="quote-statement">
-              <span class="quote-line quote-line-left">把心里说不清的，</span>
-              <span class="quote-line quote-line-right">画成看得见的<span class="hl hl-mint">形状。</span></span>
+              <span class="quote-line quote-line-left">别担心，</span>
+              <span class="quote-line quote-line-right"><span class="hl hl-mint">你在这里很安全。</span></span>
             </blockquote>
             <div class="quote-foot" aria-hidden="true">
               <span class="quote-foot-line"></span>
@@ -141,41 +95,6 @@
             </div>
           </div>
         </section>
-
-        <section class="home-how">
-          <div class="section-rule">
-            <span class="section-code">[ 02 / HOW IT WORKS ]</span>
-            <span class="rule-line"></span>
-            <span class="section-count">03 STEPS</span>
-          </div>
-
-          <div class="home-how-head">
-            <h2>不用准备，<br><span class="hl hl-butter">诚实一点点。</span></h2>
-            <p>这里没有正确答案，也不会有谁给你打分。你只需要在每一个问题前，停半秒，听听自己怎么说。</p>
-          </div>
-
-          <div class="home-steps">
-            <article>
-              <span class="home-step-num">01</span>
-              <h3>选一个此刻好奇的主题</h3>
-              <p>人格、情绪、关系或职业。从最想弄明白的那一块开始，就够了。</p>
-            </article>
-            <article>
-              <span class="home-step-num">02</span>
-              <h3>凭第一反应，点下去</h3>
-              <p>不用反复斟酌哪个答案更「正确」。第一反应，通常更接近日常里的你。</p>
-            </article>
-            <article>
-              <span class="home-step-num">03</span>
-              <h3>收下一份属于你的解读</h3>
-              <p>结果不是判决书，而是一面镜子。可以保存、回看，也可以过一阵再来照一次。</p>
-            </article>
-          </div>
-        </section>
-
-        <div class="home-privacy">
-          <p><strong>你的答案，只属于你。</strong>所有计算都在当前浏览器里完成，不收集、不储存、不上传。</p>
-        </div>
       </div>
     </section>
 
@@ -184,10 +103,9 @@
         <div class="container">
           <div class="section-head">
             <div>
-              <h2>今天想认识<br><span class="hl hl-mint">哪一个自己？</span></h2>
+              <h2 class="title-quote discover-title-quote"><span class="quote-line quote-line-left">今天想认识</span><span class="quote-line quote-line-right"><span class="hl hl-mint">哪一个自己？</span></span></h2>
             </div>
             <div class="section-aside">
-              <p class="aside-label">// FILTER BY TOPIC</p>
               <div class="filters" id="test-filters" role="group" aria-label="按主题筛选测试">
                 <button class="filter is-active" type="button" data-filter="筛查" aria-pressed="true">筛查</button>
                 <button class="filter" type="button" data-filter="人格" aria-pressed="false">人格</button>
@@ -195,6 +113,7 @@
                 <button class="filter" type="button" data-filter="关系" aria-pressed="false">关系</button>
                 <button class="filter" type="button" data-filter="职业" aria-pressed="false">职业</button>
               </div>
+              <p class="aside-label">// FILTER BY TOPIC</p>
             </div>
           </div>
 
@@ -209,70 +128,49 @@
       </section>
     </section>
 
-    <section class="view view-about" id="view-about" data-view="about" hidden>
-      <section class="section about" id="about">
-        <div class="container">
-          <div class="about-grid">
-            <div class="about-quote">
-              <div class="quote-top">
-                <span>[ QUOTE / 001 ]</span>
-                <span class="quote-stamp" aria-hidden="true">NO JUDGEMENT / NO LABELS</span>
-              </div>
-              <svg class="quote-mark quote-open" viewBox="0 0 52 36" aria-hidden="true">
-                <path d="M4 34 L4 20 C4 8 11 3 22 2 L22 9 C15 10 12 14 12 20 L20 20 L20 34 Z M30 34 L30 20 C30 8 37 3 48 2 L48 9 C41 10 38 14 38 20 L46 20 L46 34 Z" />
-              </svg>
-              <blockquote>
-                认识自己，不是为了贴上标签，<br>而是为了多一种<span class="hl hl-coral">选择的自由。</span>
-              </blockquote>
-              <svg class="quote-mark quote-close" viewBox="0 0 52 36" aria-hidden="true">
-                <path d="M4 2 L4 16 C4 28 11 33 22 34 L22 27 C15 26 12 22 12 16 L20 16 L20 2 Z M30 2 L30 16 C30 28 37 33 48 34 L48 27 C41 26 38 22 38 16 L46 16 L46 2 Z" />
-              </svg>
-            </div>
-            <div class="about-steps" aria-label="心镜使用流程">
-              <article>
-                <span>01 / PICK</span>
-                <b>选一份测试</b>
-                <p>从 21 个模块里，挑此刻最想弄明白的主题。</p>
-              </article>
-              <article>
-                <span>02 / ANSWER</span>
-                <b>凭第一反应作答</b>
-                <p>不用想「更成熟」的答案，诚实就够了。</p>
-              </article>
-              <article>
-                <span>03 / KEEP</span>
-                <b>带走此刻的快照</b>
-                <p>结果只保存在当前浏览器，随时可以重测。</p>
-              </article>
-            </div>
-            <div class="about-copy">
-              <div class="about-stance">
-                <span class="about-stance-tag">[ OUR STANCE / 我们的立场 ]</span>
-                <p class="about-lede">人是流动的。今天的你，可能与半年前很不一样。所以这里的每一份结果，都只是一个此刻的快照，而不是你的最终答案。</p>
-              </div>
-              <div class="principle-grid">
-                <article>
-                  <span class="principle-num">01</span>
-                  <div>
-                    <h3>不评判</h3>
-                    <p>没有「更好」的人格。内向不是问题，敏感也不是缺陷，它们只是不同的运作方式。</p>
-                  </div>
-                </article>
-                <article>
-                  <span class="principle-num">02</span>
-                  <div>
-                    <h3>不诊断</h3>
-                    <p>这些测试是自我探索工具，不能替代专业心理评估。如果你正处在持续的困扰里，请优先寻求专业支持。</p>
-                  </div>
-                </article>
-              </div>
-              <p class="about-disclaimer">心理学不是用来给人分类的，而是用来帮人更温柔地理解自己。愿你在结果之外，仍然保留对自己的好奇。</p>
-            </div>
+    <section class="view view-records" id="view-records" data-view="records" hidden>
+      <div class="container records-container">
+        <div class="records-head">
+          <div class="section-rule">
+            <span class="section-code">[ LOCAL ARCHIVE ]</span>
+            <span class="rule-line"></span>
+            <span class="section-count">PRIVATE</span>
+          </div>
+          <div class="records-head-grid">
+            <h1 class="records-title-quote title-quote"><span class="quote-line quote-line-left">在时间留下的痕迹里</span><span class="quote-line quote-line-right"><span class="hl hl-mint">认领曾经的自己</span></span></h1>
           </div>
         </div>
-      </section>
-    </section>
-
+        <div class="records-recent" id="records-recent" hidden>
+          <h2>最近记录</h2>
+          <div class="records-meta">
+            <span><b id="records-total">0</b> <span id="records-total-label">份记录</span></span>
+          </div>
+        </div>
+        <div class="records-list" id="records-list"></div>
+        <div class="record-factor" id="record-factor" hidden>
+          <div class="record-factor-head">
+            <h2>评测结果</h2>
+            <select class="record-factor-select" id="record-factor-select" aria-label="选择测试"></select>
+          </div>
+          <div class="record-factor-table" id="record-factor-table"></div>
+        </div>
+        <div class="records-detail" id="records-detail" hidden>
+          <div class="records-detail-top">
+            <button class="back-link" type="button" data-back-records>
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+              返回记录列表
+            </button>
+          </div>
+          <div id="records-detail-content"></div>
+        </div>
+        <div class="records-actions" id="records-actions" hidden>
+          <button class="text-danger" type="button" id="clear-records">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-trash"></use></svg>
+            清空所有记录
+          </button>
+          <span>清空后无法恢复，请确认你不再需要这些结果。</span>
+        </div>
+      </div>
     </section>
 
     <section class="view view-test" id="view-test" data-view="test" hidden>
@@ -280,10 +178,10 @@
         <div class="test-intro" id="test-intro">
           <div class="module-line">
             <a class="back-link" href="#/discover">
-              <svg class="icon icon-sm" viewBox="0 0 24 24"><use href="#icon-arrow-left"></use></svg>
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
               返回模块列表
             </a>
-            <span class="module-line-right">[ MODULE INITIALIZING ] <i class="status-led status-led--mint"></i></span>
+            <span class="module-line-right">[ MODULE INITIALIZING ] <i class="status-dot"></i></span>
           </div>
 
           <div class="intro-card" id="intro-card">
@@ -303,36 +201,33 @@
                 </span>
                 开始之前
               </h2>
-              <ul class="intro-points" id="intro-points">
-                <li><span>01</span>凭第一反应选择，不必反复权衡</li>
-                <li><span>02</span>没有对错，也不存在「更好」的答案</li>
-                <li><span>03</span>答案只保存在你的浏览器里</li>
-              </ul>
+              <ul class="intro-points" id="intro-points"></ul>
               <button class="btn btn-primary btn-wide" type="button" id="start-test">
                 启动测试
-                <svg class="icon icon-sm" viewBox="0 0 24 24"><use href="#icon-arrow"></use></svg>
+                <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"></use></svg>
               </button>
               <p class="intro-meta" id="intro-meta"></p>
               <span class="intro-side-deco" aria-hidden="true">+ + +</span>
             </aside>
           </div>
           <div class="intro-bottom">
-            <span>心镜 INNER SCOPE</span>
-            <span><i class="status-led status-led--mint"></i> 没有标准答案，只有你的答案。</span>
+            <span>心镜</span>
+            <span><i class="status-dot"></i> 没有标准答案，只有你的答案。</span>
           </div>
+          <div class="intro-history" id="intro-history"></div>
         </div>
 
         <div class="test-runner" id="test-runner" hidden>
           <div class="runner-top">
             <button class="quiet-btn" type="button" id="quit-test">
-              <svg class="icon icon-sm" viewBox="0 0 24 24"><use href="#icon-arrow-left"></use></svg>
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
               退出
             </button>
             <div class="runner-title">
               <span id="runner-test-name"></span>
               <small><b id="question-index">1</b> / <span id="question-total">28</span></small>
             </div>
-            <span class="runner-hint"><i class="status-led status-led--mint"></i> 作答中 / RECORDING</span>
+            <span class="runner-hint"><i class="status-dot"></i> 作答中 / RECORDING</span>
           </div>
 
           <div class="progress-track" aria-hidden="true">
@@ -345,86 +240,28 @@
               <span id="question-section">关于能量</span>
               <span id="question-counter">Q.01</span>
             </div>
-            <h2 id="question-title" tabindex="-1"></h2>
-            <p class="question-context" id="question-context" hidden></p>
-            <div class="options" id="options" role="radiogroup" aria-labelledby="question-title"></div>
-            <div class="question-footer">
-              <button class="quiet-btn" type="button" id="prev-question" disabled>
-                <svg class="icon icon-sm" viewBox="0 0 24 24"><use href="#icon-arrow-left"></use></svg>
-                上一题
-              </button>
-              <span class="key-hint" id="key-hint">也可以按数字键快速选择</span>
-            </div>
+            <h2 id="question-title"></h2>
+            <p id="question-context"></p>
+            <div class="options" id="options"></div>
+            <p class="key-hint" id="key-hint"></p>
           </div>
+
+          <button class="quiet-btn prev-question" type="button" id="prev-question">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+            上一题
+          </button>
         </div>
 
         <div class="test-loading" id="test-loading" hidden>
-          <div class="pixel-loader" aria-hidden="true">
-            <span></span><span></span><span></span><span></span>
-          </div>
-          <p>正在整理你的答案<span class="loading-dots">...</span></p>
-          <small>把每一个选择，慢慢拼成你的样子</small>
+          <span class="test-loading-dot"></span>
+          <p>正在把答案整理成结果。</p>
         </div>
       </div>
     </section>
 
     <section class="view view-result" id="view-result" data-view="result" hidden>
       <div class="container result-container">
-        <div class="result-topline">
-          <a class="back-link" href="#/home">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><use href="#icon-arrow-left"></use></svg>
-            回到首页
-          </a>
-          <span class="saved-note"><svg class="icon icon-xs" viewBox="0 0 24 24"><use href="#icon-check"></use></svg> 已保存到「我的记录」</span>
-        </div>
-        <div id="result-content"></div>
-        <section class="result-next">
-          <div>
-            <p class="section-code">[ NEXT MODULE ]</p>
-            <h2>想再看一个<br><span class="hl hl-lilac">侧面吗？</span></h2>
-          </div>
-          <div class="next-tests" id="next-tests"></div>
-        </section>
-      </div>
-    </section>
-
-    <section class="view view-records" id="view-records" data-view="records" hidden>
-      <div class="container records-container">
-        <div class="records-head">
-          <div class="section-rule">
-            <span class="section-code">[ LOCAL ARCHIVE ]</span>
-            <span class="rule-line"></span>
-            <span class="section-count">PRIVATE</span>
-          </div>
-          <div class="records-head-grid">
-            <h1>那些关于你的 <span class="hl hl-lilac">切片</span></h1>
-            <div class="records-head-aside">
-              <p class="records-lede">每一次测试，都是某个时刻的你。这里按测试收起，只展示每份测试最近完成的一次；完整历史可以在结果页里逐条查看。它们保存在这台设备的浏览器里，只属于你。</p>
-              <div class="records-meta">
-                <span><b id="records-total">0</b> <span id="records-total-label">份记录</span></span>
-                <span class="fact-divider"></span>
-                <span id="records-device">仅保存在当前浏览器</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="records-list" id="records-list"></div>
-        <div class="records-detail" id="records-detail" hidden>
-          <div class="records-detail-top">
-            <button class="back-link" type="button" data-back-records>
-              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
-              返回记录列表
-            </button>
-          </div>
-          <div id="records-detail-content"></div>
-        </div>
-        <div class="records-actions" id="records-actions" hidden>
-          <button class="text-danger" type="button" id="clear-records">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><use href="#icon-trash"></use></svg>
-            清空所有记录
-          </button>
-          <span>清空后无法恢复，请确认你不再需要这些结果。</span>
-        </div>
+        <div id="result-content" class="result-content"></div>
       </div>
     </section>
   </main>
@@ -436,20 +273,14 @@
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 40 40" shape-rendering="crispEdges">
               <path fill="#E8D471" d="M11 4h18v2h5v4h2v14h-2v4h-5v2H11v-2H6v-4H4V10h2V6h5z"/>
-              <path fill="#242722" d="M11 9h18v2h3v11h-2v3H10v-3H7V11h2V9z"/>
+              <path fill="#242722" d="M11 9h18v2h3v11h-2v3h-10v-3H7V11h2V9z"/>
               <rect x="13" y="13" width="4" height="6" fill="#8BE3B0"/>
               <rect x="23" y="13" width="4" height="6" fill="#8BE3B0"/>
-              <rect x="18" y="21" width="4" height="2" fill="#E8D471"/>
-              <rect x="16" y="28" width="8" height="7" fill="#E8D471"/>
             </svg>
           </span>
-          <span class="brand-text">心镜<small>INNER SCOPE / V1.0</small></span>
+          <span class="brand-text">心镜</span>
         </a>
-      </div>
-
-      <div class="footer-bottom">
-        <span>© 2026 心镜 INNER SCOPE</span>
-        <span>答案只留在你这里 · MADE FOR CURIOUS MINDS</span>
+        <p class="footer-note">没有标准答案，只有你的答案。</p>
       </div>
     </div>
   </footer>
@@ -482,12 +313,12 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=20261210f"></script>
-  <script src="js/scales.js?v=20261210f"></script>
-  <script src="js/engine.js?v=20261210f"></script>
-  <script src="js/i18n.en.js?v=20261210f"></script>
-  <script src="js/i18n.fragments.js?v=20261210f"></script>
-  <script src="js/i18n.js?v=20261210f"></script>
-  <script src="js/app.js?v=20261210f"></script>
+  <script src="js/data.js?v=20261212a"></script>
+  <script src="js/scales.js?v=20261212a"></script>
+  <script src="js/engine.js?v=20261212a"></script>
+  <script src="js/i18n.en.js?v=20261212a"></script>
+  <script src="js/i18n.fragments.js?v=20261212a"></script>
+  <script src="js/i18n.js?v=20261212a"></script>
+  <script src="js/app.js?v=20261212a"></script>
 </body>
 </html>

@@ -435,7 +435,7 @@
         color: band.color
       },
       dimensions,
-      dimsTitle: '负荷落在哪里',
+      dimsTitle: '负荷处于哪里',
       blocks: [
         {
           type: 'list',
@@ -705,7 +705,7 @@
       key: 'low', min: 90, max: 159,
       title: '最近一周，身心整体还算平稳',
       tagline: '没有太多强烈的症状信号，继续保持现在的恢复节奏。',
-      description: '你的总症状分落在较低区间，九个因子也没有明显升高。稳定不是理所当然的，它来自睡眠、关系和日常节奏里那些微小的选择。'
+      description: '你的总症状分处于较低区间，九个因子也没有明显升高。稳定不是理所当然的，它来自睡眠、关系和日常节奏里那些微小的选择。'
     },
     {
       key: 'mild', min: 160, max: 199,
@@ -1023,7 +1023,7 @@
       displayCaption: '抑郁症状总分',
       headline: band.title,
       tagline: band.tagline,
-      summary: `总分 ${total} / 27，落在「${band.title}」区间。${band.description}`,
+      summary: `总分 ${total} / 27，处于「${band.title}」区间。${band.description}`,
       chart: {
         type: 'gauge',
         score: total,
@@ -1042,7 +1042,7 @@
           type: 'prose',
           eyebrow: 'WHAT THIS SCORE MEANS',
           title: '这份分数在说什么',
-          body: `PHQ-9 看的是过去两周里 9 个抑郁症状出现的天数。你的总分是 ${total} / 27，落在「${band.title}」区间。${band.description} 分数反映的是这段时间的状态，不是对你的性格或人生的判决；它会随着睡眠、压力、季节和生活事件变化。`
+          body: `PHQ-9 看的是过去两周里 9 个抑郁症状出现的天数。你的总分是 ${total} / 27，处于「${band.title}」区间。${band.description} 分数反映的是这段时间的状态，不是对你的性格或人生的判决；它会随着睡眠、压力、季节和生活事件变化。`
         },
         {
           type: 'list',
@@ -1268,7 +1268,7 @@
       displayCaption: '焦虑症状总分',
       headline: band.title,
       tagline: band.tagline,
-      summary: `总分 ${total} / 21，落在「${band.title}」区间。${band.description}`,
+      summary: `总分 ${total} / 21，处于「${band.title}」区间。${band.description}`,
       chart: {
         type: 'gauge',
         score: total,
@@ -1640,10 +1640,15 @@
     dims.forEach((dimension, index) => {
       const subscale = (spec.subscales || [])[index];
       if (subscale) {
+        const desc = subscale.desc || '';
+        // 说明自带句号时不再加空格，避免「。 本次」中间多出一格。
+        const sep = /[。！？.!?]$/.test(desc) ? '' : ' ';
         const bandText = dimension.band
-          ? ` 本次落在「${dimension.band.shortTitle}」范围。`
-          : dimension.pct >= 50 ? ' 这一面比较突出。' : dimension.pct > 0 ? ' 这一面有一些信号。' : ' 这一面暂不明显。';
-        dimension.note = `${subscale.desc || ''}${bandText}`;
+          ? `${sep}本次处于「${dimension.band.shortTitle}」范围。`
+          : `${sep}${
+            dimension.pct >= 50 ? '这一面比较突出。' : dimension.pct > 0 ? '这一面有一些信号。' : '这一面暂不明显。'
+          }`;
+        dimension.note = `${desc}${bandText}`;
       } else {
         const question = test.questions[index];
         const isSafety = spec.safety && spec.safety.index === index;
@@ -1709,8 +1714,8 @@
       avoid,
       state: stateDim ? stateDim.score : '',
       trait: traitDim ? traitDim.score : '',
-      stateText: stateDim && stateDim.band ? `${stateDim.name}落在「${stateDim.band.shortTitle}」范围。` : '',
-      traitText: traitDim && traitDim.band ? `${traitDim.name}落在「${traitDim.band.shortTitle}」范围。` : '',
+      stateText: stateDim && stateDim.band ? `${stateDim.name}处于「${stateDim.band.shortTitle}」范围。` : '',
+      traitText: traitDim && traitDim.band ? `${traitDim.name}处于「${traitDim.band.shortTitle}」范围。` : '',
       top: ranked.length ? `更突出的是「${topDim.name}」（${topDim.valueText}）。` : ''
     };
 
@@ -1827,22 +1832,29 @@
     };
   }
 
+  // 这些是「筛查类」量表：条目的 highlight 表示该项明显偏高，
+  // 结果页只列这些重点项目，不把每个条目都铺出来。
+  const SCREENING_IDS = new Set(['scl90', 'phq9', 'pdq4', 'gad7', 'mdq', 'itq']);
+
   function scoreTest(testId, answers) {
     const test = D.tests.find((t) => t.id === testId);
     if (!test) throw new Error(`未知测试：${testId}`);
-    if (test.scoring) return scoreClinical(test, answers);
-    if (testId === 'mbti') return scoreMbti(answers);
-    if (testId === 'bigfive') return scoreBigFive(answers);
-    if (testId === 'stress') return scoreStress(answers);
-    if (testId === 'attachment') return scoreAttachment(answers);
-    if (testId === 'career') return scoreCareer(answers);
-    if (testId === 'scl90') return scoreScl90(answers);
-    if (testId === 'phq9') return scorePhq9(answers);
-    if (testId === 'pdq4') return scorePdq4(answers);
-    if (testId === 'gad7') return scoreGad7(answers);
-    if (testId === 'mdq') return scoreMdq(answers);
-    if (testId === 'itq') return scoreItq(answers);
-    throw new Error(`该测试暂不计分：${testId}`);
+    let result;
+    if (test.scoring) result = scoreClinical(test, answers);
+    else if (testId === 'mbti') result = scoreMbti(answers);
+    else if (testId === 'bigfive') result = scoreBigFive(answers);
+    else if (testId === 'stress') result = scoreStress(answers);
+    else if (testId === 'attachment') result = scoreAttachment(answers);
+    else if (testId === 'career') result = scoreCareer(answers);
+    else if (testId === 'scl90') result = scoreScl90(answers);
+    else if (testId === 'phq9') result = scorePhq9(answers);
+    else if (testId === 'pdq4') result = scorePdq4(answers);
+    else if (testId === 'gad7') result = scoreGad7(answers);
+    else if (testId === 'mdq') result = scoreMdq(answers);
+    else if (testId === 'itq') result = scoreItq(answers);
+    else throw new Error(`该测试暂不计分：${testId}`);
+    if (test.scoring || SCREENING_IDS.has(testId)) result.dimsOnlyFlagged = true;
+    return result;
   }
 
   const api = { scoreTest, stressBand, STRESS_BANDS, SCL90_BANDS, PHQ9_BANDS, GAD7_BANDS, traitLevel };

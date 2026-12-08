@@ -12,6 +12,8 @@
   }
 
   const STORAGE_KEY = 'xinjing.records.v1';
+  const FACTOR_SELECT_KEY = 'xinjing.record-factor.v1';
+  const API_BASE = '/api/records';
   const MAX_RECORDS = 200;
   const TEST_ICONS = {
     compass: 'icon-compass',
@@ -27,7 +29,9 @@
     copy: 'icon-copy',
     check: 'icon-check',
     list: 'icon-list',
-    clock: 'icon-clock'
+    clock: 'icon-clock',
+    trash: 'icon-trash',
+    refresh: 'icon-refresh'
   };
   const TONE_CHART = {
     ink: '#8cb7ff',
@@ -55,7 +59,10 @@
     advanceTimer: null,
     records: [],
     storageOk: true,
+    dbOk: null,
+    recordsSyncStarted: false,
     activeRecord: null,
+    recordsDetailMode: null,
     filter: '筛查',
     initialized: false
   };
@@ -184,6 +191,151 @@
         return false;
       }
     }
+  }
+
+  /* ---------------- SQLite sync (file-based local database) ---------------- */
+
+  function updateRecordsDevice() {
+    if (!els.recordsDevice) return;
+    if (state.dbOk === false) {
+      els.recordsDevice.textContent = state.storageOk
+        ? T('数据库未连接 · 暂存浏览器')
+        : T('本地存储不可用，仅本次打开有效');
+      return;
+    }
+    els.recordsDevice.textContent = T('本地 SQLite · 仅此设备');
+  }
+
+  async function apiRequest(url, options) {
+    const response = await window.fetch(url, {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      ...options
+    });
+    if (!response.ok) throw new Error(`API ${response.status}`);
+    return response.json();
+  }
+
+  async function serverListRecords() {
+    const data = await apiRequest(API_BASE);
+    if (!data || !Array.isArray(data.records)) throw new Error('Invalid records response');
+    return data.records;
+  }
+
+  function serverSaveRecords(records) {
+    if (!records.length) return Promise.resolve();
+    return apiRequest(API_BASE, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ records })
+    });
+  }
+
+  function serverDeleteRecord(id) {
+    return apiRequest(`${API_BASE}/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      keepalive: true
+    });
+  }
+
+  function serverClearRecords() {
+    return apiRequest(API_BASE, { method: 'DELETE', keepalive: true });
+  }
+
+  function mergeRecords(serverRecords, localRecords) {
+    const byId = new Map();
+    serverRecords.concat(localRecords).forEach((record) => {
+      if (!isCompleteRecord(record)) return;
+      byId.set(record.id, record);
+    });
+    return Array.from(byId.values())
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, MAX_RECORDS);
+  }
+
+  function refreshRecordViews() {
+    updateRecordBadge();
+    updateRecordsDevice();
+    const detailOpen = Boolean(
+      state.view === 'records' &&
+      state.activeRecord &&
+      els.recordsDetail &&
+      !els.recordsDetail.hidden
+    );
+    if (state.view === 'records' && !detailOpen) renderRecords();
+    if (els.testGrid) renderTestCards(state.filter);
+  }
+
+  // 打开页面时把数据库记录和浏览器副本合并；本地多出来的旧记录自动补写进数据库。
+  async function syncRecordsWithServer() {
+    if (state.recordsSyncStarted) return;
+    state.recordsSyncStarted = true;
+
+    let serverRecords;
+    try {
+      serverRecords = await serverListRecords();
+      state.dbOk = true;
+    } catch (error) {
+      state.dbOk = false;
+      updateRecordsDevice();
+      return;
+    }
+
+    const localRecords = state.records.slice();
+    const serverIds = new Set(serverRecords.map((record) => record.id));
+    const pending = localRecords.filter((record) => !serverIds.has(record.id));
+    state.records = mergeRecords(serverRecords, localRecords);
+    persistRecords(state.records);
+    refreshRecordViews();
+
+    if (pending.length) {
+      try {
+        await serverSaveRecords(pending);
+        state.dbOk = true;
+      } catch (error) {
+        state.dbOk = false;
+      }
+      updateRecordsDevice();
+    }
+  }
+
+  function pushRecordToServer(record) {
+    if (typeof window.fetch !== 'function') return;
+    serverSaveRecords([record])
+      .then(() => {
+        state.dbOk = true;
+        updateRecordsDevice();
+      })
+      .catch(() => {
+        state.dbOk = false;
+        updateRecordsDevice();
+      });
+  }
+
+  function deleteRecordFromServer(id) {
+    if (typeof window.fetch !== 'function') return;
+    serverDeleteRecord(id)
+      .then(() => {
+        state.dbOk = true;
+        updateRecordsDevice();
+      })
+      .catch(() => {
+        state.dbOk = false;
+        updateRecordsDevice();
+      });
+  }
+
+  function clearServerRecords() {
+    if (typeof window.fetch !== 'function') return;
+    serverClearRecords()
+      .then(() => {
+        state.dbOk = true;
+        updateRecordsDevice();
+      })
+      .catch(() => {
+        state.dbOk = false;
+        updateRecordsDevice();
+      });
   }
 
   function updateRecordBadge() {
@@ -491,7 +643,7 @@
     const tips = PREFLIGHT_TIPS[test.id] || [
       '凭第一反应选择，不必反复权衡',
       '没有对错，也不存在「更好」的答案',
-      '答案只保存在你的浏览器里'
+      '答案只保存在你的电脑上'
     ];
     els.introPoints.innerHTML = tips.map((tip, index) =>
       `<li><span>${pad(index + 1)}</span>${escapeHtml(tip)}</li>`
@@ -499,6 +651,7 @@
     els.introNote.textContent = test.note;
     els.introIcon.innerHTML = iconSvg(test.icon, '', '0 0 32 32');
     els.introMeta.textContent = `${test.count} 道题`;
+    renderIntroHistory(test);
     els.startTest.innerHTML = `启动测试 ${iconSvg('arrow', 'icon icon-sm', '0 0 24 24')}`;
     els.startTest.setAttribute('aria-label', `开始${test.title}`);
 
@@ -729,6 +882,7 @@
         const record = createRecord(test, answers, result);
         state.records = [record, ...state.records].slice(0, MAX_RECORDS);
         const saved = persistRecords(state.records);
+        pushRecordToServer(record);
         state.activeRecord = record;
         updateRecordBadge();
         renderTestCards(state.filter);
@@ -760,6 +914,11 @@
       return { view: 'test', id };
     }
     // 结果不再单独成页，统一在「我的记录」里展开；旧的结果页链接也走这里。
+    // #/records/history/:id 先展示该测试的历史列表，再点其中一条才进详情。
+    if (raw.startsWith('#/records/history/')) {
+      const id = raw.slice('#/records/history/'.length).split(/[/?#]/)[0];
+      return { view: 'records', id, history: true };
+    }
     if (raw.startsWith('#/result/') || raw.startsWith('#/records/')) {
       const id = raw.slice(raw.indexOf('/', 2) + 1).split(/[/?#]/)[0];
       return { view: 'records', id };
@@ -826,7 +985,7 @@
     window.scrollTo(0, 0);
   }
 
-  function routeRecords(id) {
+  function routeRecords(id, historyMode) {
     showView('records');
     if (els.recordsDetail) els.recordsDetail.hidden = true;
     if (els.recordsList) els.recordsList.hidden = false;
@@ -834,7 +993,8 @@
     if (id) {
       const record = state.records.find((item) => item.id === id);
       if (record) {
-        openRecordDetail(record);
+        if (historyMode) openRecordHistory(record);
+        else openRecordDetail(record);
         window.scrollTo(0, 0);
         const test = testById(record.testId);
         setDocumentTitle([T(record.result.headline), T(test.title), CHROME_NAME()]);
@@ -848,6 +1008,7 @@
       }
     }
     state.activeRecord = null;
+    state.recordsDetailMode = null;
     window.scrollTo(0, 0);
     document.title = isEnglish() ? 'My records · InnerScope' : '我的记录 · 心镜 InnerScope';
   }
@@ -876,7 +1037,7 @@
     }
 
     if (route.view === 'records') {
-      routeRecords(route.id);
+      routeRecords(route.id, Boolean(route.history));
       return;
     }
   }
@@ -1023,7 +1184,7 @@
       const rightChosen = dimension.chosen === dimension.right.letter;
       const leftPct = dimension.left.pct;
       const rightPct = dimension.right.pct;
-      // 中点出发的单向刻度：marker 落在右侧占比处，色块只画中点到 marker 的一段，
+      // 中点出发的单向刻度：marker 处于右侧占比处，色块只画中点到 marker 的一段，
       // 让「偏向哪一侧、偏了多少」一眼可读。
       const marker = Math.max(0, Math.min(100, rightPct));
       const fillLeft = Math.min(50, marker);
@@ -1095,7 +1256,14 @@
     // 条目多的量表（如 PSWQ 16 项）只列出重点，避免整列过长：
     // 有高亮项时取高亮，否则按分数取前 3 项。
     let list = result.dimensions;
-    if (list.length > 8) {
+    if (result.dimsOnlyFlagged) {
+      // 筛查类结果只列明显异常的条目；没有异常时给一句人话，不再逐条铺开。
+      const flagged = list.filter((dimension) => dimension.highlight === true);
+      if (!flagged.length) {
+        return '<div class="dimension-list"><div class="dimension-row"><span>这次没有明显偏高的条目。</span></div></div>';
+      }
+      list = flagged;
+    } else if (list.length > 8) {
       const highlighted = list.filter((dimension) => dimension.highlight);
       list = highlighted.length
         ? highlighted
@@ -1128,27 +1296,28 @@
     const title = block.title ? `<h2>${escapeHtml(block.title)}</h2>` : '';
     const intro = block.intro ? `<p class="block-intro">${escapeHtml(block.intro)}</p>` : '';
     const type = block.type;
+    const cls = `result-block ${type} span-${block.span || 12}`;
 
     if (type === 'prose') {
-      return `<article class="result-block prose">${eyebrow}${title}<p>${escapeHtml(block.body)}</p></article>`;
+      return `<article class="${cls}">${eyebrow}${title}<p>${escapeHtml(block.body)}</p></article>`;
     }
     if (type === 'duo') {
-      return `<article class="result-block duo">${eyebrow}${title}<div class="duo-grid">${block.items.map((item) => `
+      return `<article class="${cls}">${eyebrow}${title}<div class="duo-grid">${block.items.map((item) => `
         <div class="duo-item"><span>${escapeHtml(item.label)}</span><p>${escapeHtml(item.body)}</p></div>`).join('')}</div></article>`;
     }
     if (type === 'tags') {
-      return `<article class="result-block tags">${eyebrow}${title}<div class="tag-cloud">${block.items.map((item) => `<span>${escapeHtml(item)}</span>`).join('')}</div></article>`;
+      return `<article class="${cls}">${eyebrow}${title}<div class="tag-cloud">${block.items.map((item) => `<span>${escapeHtml(item)}</span>`).join('')}</div></article>`;
     }
     if (type === 'list') {
-      return `<article class="result-block list">${eyebrow}${title}<ol class="clean-list">${block.items.map((item, itemIndex) => `
+      return `<article class="${cls}">${eyebrow}${title}<ol class="clean-list">${block.items.map((item, itemIndex) => `
         <li><span>${pad(itemIndex + 1)}</span><p>${escapeHtml(item)}</p></li>`).join('')}</ol></article>`;
     }
     if (type === 'tips') {
-      return `<article class="result-block tips">${eyebrow}${title}<ol class="tips-list">${block.items.map((item, itemIndex) => `
+      return `<article class="${cls}">${eyebrow}${title}<ol class="tips-list">${block.items.map((item, itemIndex) => `
         <li><span>${pad(itemIndex + 1)}</span><p>${escapeHtml(item)}</p></li>`).join('')}</ol></article>`;
     }
     if (type === 'roles') {
-      return `<article class="result-block roles">${eyebrow}${title}${intro}<div class="roles-grid">${block.items.map((item, itemIndex) => `
+      return `<article class="${cls}">${eyebrow}${title}${intro}<div class="roles-grid">${block.items.map((item, itemIndex) => `
         <div class="role-item">
           <div class="role-top"><span class="role-code">${escapeHtml(item.code)}</span><span class="role-pct">${item.pct}%</span></div>
           <h3>${escapeHtml(item.name)}${roleSuffixFor(itemIndex)}</h3>
@@ -1159,10 +1328,25 @@
   }
 
   function orderedBlocks(result, testId) {
-    const blocks = result.blocks.slice();
+    const blocks = result.blocks.map((block) => ({ ...block }));
     if (testId === 'mbti' || testId === 'bigfive') {
       const order = { prose: 0, tags: 1, duo: 2, list: 3, tips: 4 };
       blocks.sort((a, b) => (order[a.type] ?? 9) - (order[b.type] ?? 9));
+    }
+    // 自动配对：相邻两块并排各占一半，落单的占满整行，避免任何测试出现大片空白。
+    const FULL = new Set(['tips', 'roles', 'note']);
+    let i = 0;
+    while (i < blocks.length) {
+      const block = blocks[i];
+      const next = blocks[i + 1];
+      if (!FULL.has(block.type) && next && !FULL.has(next.type)) {
+        block.span = 6;
+        next.span = 6;
+        i += 2;
+      } else {
+        block.span = 12;
+        i += 1;
+      }
     }
     return blocks;
   }
@@ -1217,14 +1401,18 @@
     return `<span class="history-dims">${items}${more}</span>`;
   }
 
-  function renderResultHistory(record) {
-    const test = testById(record.testId);
-    const tone = record.result.tone || test.tone;
-    const items = state.records.filter((item) => item.testId === record.testId);
+  // 某份测试的历史记录：结果页与测试介绍页共用同一份模板。
+  // options.currentId 用于标出「当前」这次；测试介绍页没有当前记录，传空即可。
+  function historySectionHtml(testId, options) {
+    const opts = options || {};
+    const test = testById(testId);
+    if (!test) return '';
+    const tone = opts.tone || test.tone;
+    const items = state.records.filter((item) => item.testId === testId);
     if (!items.length) return '';
 
     const rows = items.map((item) => {
-      const isCurrent = item.id === record.id;
+      const isCurrent = opts.currentId !== undefined && item.id === opts.currentId;
       // 历史卡片里主结果要足够醒目：中文短词（如「焦虑型」「筛查阳性」）按正常字号，
       // 只有真正过长的文本才降为小字，避免沿用结果页大数字的 valueSizeClass 规则。
       const isLongValue = Array.from(String(item.result.displayValue || '')).length > 6;
@@ -1258,6 +1446,11 @@
         </div>
         <div class="history-list">${rows}</div>
       </section>`;
+  }
+
+  function renderIntroHistory(test) {
+    if (!els.introHistory || !test) return;
+    els.introHistory.innerHTML = historySectionHtml(test.id, { tone: test.tone });
   }
 
   // 结果正文模板：结果页与「我的记录」页内展开共用同一份渲染，保证两处内容一致。
@@ -1306,20 +1499,19 @@
             ${iconSvg('download', 'icon icon-sm', '0 0 24 24')}
             保存结果卡片
           </button>
-          <button class="btn btn-ghost" type="button" data-result-action="copy">
-            ${iconSvg('copy', 'icon icon-sm', '0 0 24 24')}
-            复制结果
+          <button class="btn btn-ghost" type="button" data-result-action="retake">
+            ${iconSvg('refresh', 'icon icon-sm', '0 0 24 24')}
+            重新测试
           </button>
           <a class="btn btn-ghost" href="#/records">
             <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-list"></use></svg>
-            我的记录
+            其他记录
           </a>
-          <button class="text-link" type="button" data-result-action="retake">重新测一次 ↻</button>
         </div>
 
         <div class="result-analysis">
           <section class="panel result-chart-card">
-            <p class="panel-eyebrow">YOUR PATTERN / 数据切片</p>
+            <p class="panel-eyebrow">YOUR PATTERN / 数据拓印</p>
             <h2>${escapeHtml(result.dimsTitle)}</h2>
             ${isPairedChart ? noteBarHtml : ''}
             ${renderChart(result, test)}
@@ -1338,8 +1530,6 @@
         <div class="result-blocks layout-${test.id}">
           ${blocks.map(renderBlock).join('')}
         </div>
-
-        ${renderResultHistory(record)}
       </div>`;
   }
 
@@ -1367,9 +1557,24 @@
     }
   }
 
+  // 标题列宽度按整份列表里最宽的标签取值：各行说明左缘对齐，又不白占宽度。
+  function syncDimensionLabelColumns(root) {
+    if (!root) return;
+    root.querySelectorAll('.dimension-list').forEach((list) => {
+      let width = 0;
+      list.querySelectorAll('.dimension-row.has-note > span').forEach((span) => {
+        const range = document.createRange();
+        range.selectNodeContents(span);
+        width = Math.max(width, Math.ceil(range.getBoundingClientRect().width));
+      });
+      if (width) list.style.setProperty('--label-col', `${width}px`);
+    });
+  }
+
   function renderResult(record) {
     const test = testById(record.testId);
     els.resultContent.innerHTML = buildResultHtml(record);
+    syncDimensionLabelColumns(els.resultContent);
 
     const savedNote = $('.saved-note');
     if (savedNote) {
@@ -1830,10 +2035,14 @@
 
   function renderRecords() {
     updateRecordBadge();
+    updateRecordsDevice();
     if (!els.recordsList) return;
+    // 回到列表时重新露出页头（查看单条详情时会收起）。
+    if (els.recordsHead) els.recordsHead.hidden = false;
     // 记录页按测试去重，每份测试只展示最近一次；完整历史在结果页查看。
     const records = latestPerTest(state.records);
     if (!records.length) {
+      if (els.recordsRecent) els.recordsRecent.hidden = true;
       els.recordsList.innerHTML = `
         <div class="records-empty">
           <div class="records-empty-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-inbox"></use></svg></div>
@@ -1845,46 +2054,150 @@
       return;
     }
 
+    if (els.recordsRecent) els.recordsRecent.hidden = false;
     els.recordsList.innerHTML = records.map((record) => {
       const test = testById(record.testId);
       const result = record.result;
       const tone = result.tone || test.tone;
       const valueClass = valueSizeClass(result.displayValue);
       return `
-        <a class="record-card tone-${tone}" href="#/records/${record.id}" data-record-open="${record.id}">
-          <div class="record-top">
-            <div class="record-ident">
-              <span class="record-code" data-record-filter="${escapeHtml(test.category)}" title="在测试库中查看「${escapeHtml(test.category)}」">${escapeHtml(TEST_CODES[test.id] || test.no)}</span>
-              <span class="record-title" title="${escapeHtml(test.title)}">${escapeHtml(test.title)}</span>
+        <div class="record-card tone-${tone}">
+          <a class="record-card-link" href="#/records/history/${record.id}" data-record-open="${record.id}">
+            <div class="record-top">
+              <div class="record-ident">
+                <span class="record-code" data-record-filter="${escapeHtml(test.category)}" title="在测试库中查看「${escapeHtml(test.category)}」">${escapeHtml(TEST_CODES[test.id] || test.no)}</span>
+                <span class="record-title" title="${escapeHtml(test.title)}">${escapeHtml(test.title)}</span>
+              </div>
+              <time datetime="${escapeHtml(record.createdAt)}">完成于 ${formatRecordDate(record.createdAt)}</time>
             </div>
-            <time datetime="${escapeHtml(record.createdAt)}">完成于 ${formatRecordDate(record.createdAt)}</time>
-          </div>
-          <div class="record-main">
-            <span class="record-value${valueClass === 'value-long' ? ' is-long' : ''}">${escapeHtml(result.displayValue)}</span>
-            <div>
+            <div class="record-main">
+              <span class="record-value${valueClass === 'value-long' ? ' is-long' : ''}">${escapeHtml(result.displayValue)}</span>
               <h2>${escapeHtml(result.headline)}</h2>
-              <p>${escapeHtml(result.summary)}</p>
             </div>
-          </div>
-          <div class="record-foot">
-            <span>查看这份结果</span>
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"></use></svg>
-          </div>
-        </a>`;
+          </a>
+          <button class="record-delete" type="button" data-delete-record="${record.id}" aria-label="删除这条记录" title="删除这条记录">
+            ${iconSvg('trash', 'icon', '0 0 24 24')}
+          </button>
+        </div>`;
     }).join('');
     if (els.recordsActions) els.recordsActions.hidden = false;
-    if (els.recordsDevice) {
-      els.recordsDevice.textContent = state.storageOk ? '仅保存在当前浏览器' : '本地存储不可用，仅本次打开有效';
+    renderRecordFactor();
+  }
+
+  // 「我的记录」页下方：按测试选择，展示该测试的历次因子对比表。
+  function renderRecordFactor() {
+    if (!els.recordFactor) return;
+    const withDims = state.records.filter((record) =>
+      record.result && Array.isArray(record.result.dimensions) && record.result.dimensions.length
+    );
+    const tests = [];
+    const seen = new Set();
+    withDims.forEach((record) => {
+      if (!seen.has(record.testId)) {
+        seen.add(record.testId);
+        tests.push(record);
+      }
+    });
+    if (!tests.length) {
+      els.recordFactor.hidden = true;
+      return;
     }
+    els.recordFactor.hidden = false;
+    let stored = '';
+    try {
+      stored = window.localStorage.getItem(FACTOR_SELECT_KEY) || '';
+    } catch (_) { /* 隐私模式下忽略 */ }
+    const current = els.recordFactorSelect.value || stored;
+    els.recordFactorSelect.innerHTML = tests.map((record) => {
+      const test = testById(record.testId);
+      return `<option value="${escapeHtml(record.testId)}">${escapeHtml(test ? test.title : record.testId)}</option>`;
+    }).join('');
+    const testId = seen.has(current) ? current : tests[0].testId;
+    els.recordFactorSelect.value = testId;
+    try {
+      window.localStorage.setItem(FACTOR_SELECT_KEY, testId);
+    } catch (_) { /* 隐私模式下忽略 */ }
+
+    const rows = withDims
+      .filter((record) => record.testId === testId)
+      .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    const latest = rows[rows.length - 1];
+    const dims = latest.result.dimensions;
+    // 末尾补一个空列吸收剩余宽度，让日期列紧贴因子名称列左侧排布。
+    const tailSpacer = '<th class="factor-spacer" aria-hidden="true"></th>';
+    const header = `<thead><tr><th class="factor-name" aria-label="${escapeHtml(T('因子名称'))}"></th>${rows.map((record) => {
+      const parts = formatRecordDate(record.createdAt).split(' · ');
+      const day = parts[0];
+      const time = parts.slice(1).join(' · ');
+      return `<th class="factor-date"><span class="factor-date-day">${escapeHtml(day)}</span>${time ? `<span class="factor-date-time">${escapeHtml(time)}</span>` : ''}</th>`;
+    }).join('')}${tailSpacer}</tr></thead>`;
+    const body = dims.map((dimension) => {
+      const cells = rows.map((record, index) => {
+        const dim = record.result.dimensions.find((item) => item.key === dimension.key);
+        let value = '–';
+        let numeric = null;
+        if (dim) {
+          if (dim.valueText !== undefined && dim.valueText !== null && dim.valueText !== '') value = dim.valueText;
+          else if (typeof dim.score === 'number') value = `${dim.score}`;
+          else if (typeof dim.pct === 'number') value = `${dim.pct}%`;
+          if (typeof dim.score === 'number') numeric = dim.score;
+          else if (typeof dim.pct === 'number') numeric = dim.pct;
+          else numeric = parseFloat(value);
+        }
+        // 最新一列与上一列比较，只标上升 / 下降；持平不显示箭头。
+        let arrow = '';
+        if (index === rows.length - 1 && index > 0 && numeric !== null) {
+          const prev = rows[index - 1].result.dimensions.find((item) => item.key === dimension.key);
+          let prevNumeric = null;
+          if (prev) {
+            if (typeof prev.score === 'number') prevNumeric = prev.score;
+            else if (typeof prev.pct === 'number') prevNumeric = prev.pct;
+            else prevNumeric = parseFloat(prev.valueText);
+          }
+          if (prevNumeric !== null && !Number.isNaN(prevNumeric)) {
+            if (numeric > prevNumeric) arrow = '↑';
+            else if (numeric < prevNumeric) arrow = '↓';
+          }
+        }
+        return `<td class="factor-cell">${escapeHtml(String(value))}${arrow ? `<span class="factor-arrow">${arrow}</span>` : ''}</td>`;
+      }).join('');
+      return `<tr><td class="factor-name">${escapeHtml(dimension.name || dimension.short || dimension.key)}</td>${cells}<td class="factor-spacer" aria-hidden="true"></td></tr>`;
+    }).join('');
+    els.recordFactorTable.innerHTML = `<table class="factor-table">${header}<tbody>${body}</tbody></table>`;
   }
 
   // 在「我的记录」页内展开某条结果：不切换到独立结果页，顶部导航与标题保持不变。
+  // 先看这份测试的历史列表，点其中一条才进入详细结果。
+  function openRecordHistory(record) {
+    if (!record || !els.recordsDetail || !els.recordsDetailContent) return false;
+    state.activeRecord = record;
+    state.recordsDetailMode = 'history';
+    const test = testById(record.testId);
+    els.recordsDetailContent.innerHTML = historySectionHtml(record.testId, {
+      tone: test ? test.tone : record.result.tone
+    });
+    bindResultActions(els.recordsDetailContent, record);
+    if (els.recordsHead) els.recordsHead.hidden = true;
+    if (els.recordFactor) els.recordFactor.hidden = true;
+    if (els.recordsList) els.recordsList.hidden = true;
+    if (els.recordsRecent) els.recordsRecent.hidden = true;
+    if (els.recordsActions) els.recordsActions.hidden = true;
+    els.recordsDetail.hidden = false;
+    updateRecordBadge();
+    return true;
+  }
+
   function openRecordDetail(record) {
     if (!record || !els.recordsDetail || !els.recordsDetailContent) return false;
     state.activeRecord = record;
+    state.recordsDetailMode = 'detail';
     els.recordsDetailContent.innerHTML = buildResultHtml(record);
+    syncDimensionLabelColumns(els.recordsDetailContent);
     bindResultActions(els.recordsDetailContent, record);
+    if (els.recordsHead) els.recordsHead.hidden = true;
+    if (els.recordFactor) els.recordFactor.hidden = true;
     if (els.recordsList) els.recordsList.hidden = true;
+    if (els.recordsRecent) els.recordsRecent.hidden = true;
     if (els.recordsActions) els.recordsActions.hidden = true;
     els.recordsDetail.hidden = false;
     updateRecordBadge();
@@ -1897,6 +2210,7 @@
     if (els.recordsDetailContent) els.recordsDetailContent.innerHTML = '';
     if (els.recordsList) els.recordsList.hidden = false;
     state.activeRecord = null;
+    state.recordsDetailMode = null;
     updateRecordBadge();
     if (state.view === 'records') renderRecords();
   }
@@ -1908,21 +2222,34 @@
 
     state.records = state.records.filter((record) => record.id !== id);
     persistRecords(state.records);
+    deleteRecordFromServer(id);
     updateRecordBadge();
     renderTestCards(state.filter);
 
     if (state.activeRecord && state.activeRecord.id === id) {
       const next = state.records.find((record) => record.testId === target.testId);
       showToast('已删除这次记录');
-      window.location.hash = next ? `#/records/${next.id}` : '#/records';
+      window.location.hash = next ? `#/records/history/${next.id}` : '#/records';
       return;
     }
 
     showToast('已删除这次记录');
+    if (state.view === 'test' && state.test) {
+      renderIntroHistory(state.test);
+      return;
+    }
     if (state.view === 'records') {
-      // 详情里删的是同测试的另一条：重绘当前详情，历史列表同步更新。
+      // 详情里删的是同测试的另一条：按当前所处层级重绘，历史列表同步更新。
       if (els.recordsDetail && !els.recordsDetail.hidden && state.activeRecord) {
-        els.recordsDetailContent.innerHTML = buildResultHtml(state.activeRecord);
+        const test = testById(state.activeRecord.testId);
+        if (state.recordsDetailMode === 'history') {
+          els.recordsDetailContent.innerHTML = historySectionHtml(state.activeRecord.testId, {
+            tone: test ? test.tone : state.activeRecord.result.tone
+          });
+        } else {
+          els.recordsDetailContent.innerHTML = buildResultHtml(state.activeRecord);
+          syncDimensionLabelColumns(els.recordsDetailContent);
+        }
         bindResultActions(els.recordsDetailContent, state.activeRecord);
       } else if (!els.recordsDetail || els.recordsDetail.hidden) {
         renderRecords();
@@ -1939,6 +2266,7 @@
     } catch (error) {
       state.storageOk = false;
     }
+    clearServerRecords();
     updateRecordBadge();
     renderTestCards(state.filter);
     renderRecords();
@@ -1984,14 +2312,27 @@
       }
       if (event.target.closest('[data-back-records]')) {
         event.preventDefault();
-        window.location.hash = '#/records';
+        // 详情里返回时先回到这份测试的历史列表；历史列表里返回才回记录列表。
+        if (state.recordsDetailMode === 'detail' && state.activeRecord) {
+          window.location.hash = `#/records/history/${state.activeRecord.id}`;
+        } else {
+          window.location.hash = '#/records';
+        }
         return;
       }
-      // 记录卡片在页内展开：只改 hash，由路由负责展开详情，不切到独立结果页。
-      const recordCard = event.target.closest('.record-card[data-record-open]');
+      // 记录卡片右下角的垃圾桶：删除这一条，不触发卡片本身的打开动作。
+      const recordDelete = event.target.closest('[data-delete-record]');
+      if (recordDelete) {
+        event.preventDefault();
+        event.stopPropagation();
+        deleteRecord(recordDelete.dataset.deleteRecord);
+        return;
+      }
+      // 记录卡片在页内展开：只改 hash，由路由负责先展开该测试的历史列表。
+      const recordCard = event.target.closest('[data-record-open]');
       if (recordCard) {
         event.preventDefault();
-        window.location.hash = `#/records/${recordCard.dataset.recordOpen}`;
+        window.location.hash = `#/records/history/${recordCard.dataset.recordOpen}`;
         return;
       }
       if (event.target.closest('a[href^="#/"], .brand')) {
@@ -2033,6 +2374,21 @@
     }
 
     if (els.startTest) els.startTest.addEventListener('click', beginRun);
+
+    if (els.recordFactorSelect) {
+      els.recordFactorSelect.addEventListener('change', renderRecordFactor);
+    }
+
+    // 测试介绍页的历史记录同样支持删除，删完就地刷新。
+    if (els.introHistory) {
+      els.introHistory.addEventListener('click', (event) => {
+        const deleteButton = event.target.closest('[data-delete-record]');
+        if (!deleteButton) return;
+        event.preventDefault();
+        event.stopPropagation();
+        deleteRecord(deleteButton.dataset.deleteRecord);
+      });
+    }
     if (els.prevQuestion) els.prevQuestion.addEventListener('click', previousQuestion);
 
     if (els.options) {
@@ -2163,6 +2519,7 @@
     els.introNote = $('#intro-note');
     els.introIcon = $('#intro-icon');
     els.introMeta = $('#intro-meta');
+    els.introHistory = $('#intro-history');
     els.startTest = $('#start-test');
     els.quitTest = $('#quit-test');
     els.runnerTestName = $('#runner-test-name');
@@ -2181,6 +2538,11 @@
     els.resultContent = $('#result-content');
     els.nextTests = $('#next-tests');
     els.recordsList = $('#records-list');
+    els.recordsRecent = $('#records-recent');
+    els.recordsHead = $('.records-head');
+    els.recordFactor = $('#record-factor');
+    els.recordFactorSelect = $('#record-factor-select');
+    els.recordFactorTable = $('#record-factor-table');
     els.recordsDetail = $('#records-detail');
     els.recordsDetailContent = $('#records-detail-content');
     els.recordsActions = $('#records-actions');
@@ -2213,6 +2575,9 @@
     }
     state.initialized = true;
     handleRoute();
+    // 路由已按 hash 选好视图，这时才允许首屏显示，避免刷新时闪出默认页。
+    document.documentElement.classList.add('app-ready');
+    syncRecordsWithServer();
   }
 
   if (document.readyState === 'loading') {

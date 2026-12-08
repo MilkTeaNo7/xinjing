@@ -1,4 +1,7 @@
 .preview/
 .workbuddy/
+data/
 *.bak*
 .DS_Store
+check-i18n.js
+tmp-*.png

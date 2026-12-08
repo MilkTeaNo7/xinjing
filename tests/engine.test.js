@@ -223,6 +223,29 @@ test('GAD-7 总分、切分点与分级正确', () => {
   assert.equal(borderline.cutoff, true);
 });
 
+test('筛查类结果只标记异常条目，结果页据此只列重点', () => {
+  const screeningIds = ['scl90', 'phq9', 'pdq4', 'gad7', 'mdq', 'itq'];
+  screeningIds.forEach((id) => {
+    const answers = id === 'scl90'
+      ? byId(id).questions.map(() => 1)
+      : byId(id).questions.map(() => 0);
+    const result = engine.scoreTest(id, answers);
+    assert.equal(result.dimsOnlyFlagged, true, `${id} 应标记只列异常项`);
+  });
+  ['mbti', 'bigfive', 'stress', 'attachment', 'career'].forEach((id) => {
+    const answers = byId(id).questions.map((q) => (q.options || byId(id).scale)[0].value);
+    const result = engine.scoreTest(id, answers);
+    assert.equal(result.dimsOnlyFlagged, undefined, `${id} 不应只列异常项`);
+  });
+
+  const result = engine.scoreTest('gad7', [3, 2, 1, 3, 1, 1, 1]);
+  assert.equal(Number(result.displayValue), 12);
+  assert.deepEqual(
+    result.dimensions.filter((d) => d.highlight).map((d) => d.labelText),
+    ['紧张焦虑 3 分', '难以停止担忧 2 分', '难以放松 3 分']
+  );
+});
+
 test('MDQ 需同时满足症状数、同时性与功能影响才判阳性', () => {
   const questions = byId('mdq').questions;
   const none = engine.scoreTest('mdq', questions.map(() => 0));

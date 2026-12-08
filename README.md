@@ -1,107 +1,114 @@
-# InnerScope (心镜)
+# 心镜（InnerScope）
 
-A lightweight, self-hosted mental health self-assessment site with a dark, hand-drawn pixel aesthetic. It includes 21 tests and 590 questions, and turns your answers into a readable result card you can review and save. There is no account system and no backend: answers and records stay only in your browser.
+说人话版：这是一个**装在你电脑上的心理小测试网站**。打开就能用，不用注册，不用花钱，你答的题只有你自己看得到。
 
-The interface is available in **English (default)** and **Chinese**, with a language switch in the top-right corner. Your choice is remembered locally.
+里面有 **21 个小测试、590 道题**，答完会给你一张好看的结果图，能保存、能分享。界面是中文（也能切英文），字大、看着不累。整体是黑底、手画像素小图案的风格。
 
-Keywords: `dark terminal` / `pixel-style accents` / `chalky outlines` / `colored tags` / `hand-drawn doodles`.
+## 凭什么用它
 
-## Getting started
+**1. 简单 —— 打开就会用**
+不用安装，不用设置，双击 `index.html` 就能打开。断网也能玩，跟翻一本电子书一样简单。想把记录存进电脑里的 SQLite 数据库，就用下面的本地服务方式打开。
 
-### Option 1: Open the file directly
+**2. 免费 —— 一分钱不花**
+不要钱，没有会员，没有"充钱才能看结果"，没有隐藏收费。所有功能直接就能用。
 
-Open `index.html` in a browser. The site is plain HTML, CSS, and JavaScript and works offline.
+**3. 开源 —— 代码摊开给你看**
+它的代码全部公开在 [GitHub](https://github.com/MilkTeaNo7/xinjing.git)。谁都能看、能改、能拷一份自己用。你还可以自己动手加功能、改颜色。
 
-### Option 2: Local server (recommended)
+**4. 安全 —— 你的答案只属于你**
+不用注册，不用登录，没有账号这回事，也不连任何外部服务器。你答的每一道题、存的每一条记录，都只放在**你自己的电脑上**：完整记录写进本地 SQLite 文件，浏览器再留一份副本。别人看不到，我们也没地方去看。
 
+## 怎么打开
+
+**最省事的办法**：找到 `index.html`，双击，用浏览器打开。完事。
+
+**稍微高级一点的办法**（会用命令行的人才用得上）：
 ```bash
 node server.js
 ```
+然后浏览器打开 <http://127.0.0.1:5178>。想换端口就写 `PORT=8080 node server.js`。这个小程序会在 `data/xinjing.sqlite` 建一个单文件数据库，记录都存在里面；不联网、不上传。需要 Node 24 或更新版本，它自带 SQLite，不用装任何依赖。
 
-Then visit <http://127.0.0.1:5178>. To use a different port:
+> 想换个端口是啥意思？就是一个网址尾部的数字，默认 5178，改成别的也能打开。
 
-```bash
-PORT=8080 node server.js
-```
+## 里面有哪些测试
 
-## Included tests
-
-| Test | Topic | Items | Result format |
+| 测试 | 测的是啥 | 多少题 | 结果长啥样 |
 | --- | --- | --- | --- |
-| MBTI Personality Tendencies | Personality | 48 | 16 types + four dimensions |
-| Big Five Personality Profile | Personality | 20 | Five-factor radar + interpretation |
-| Stress & Mood Check | Mood | 12 | Stress index + recovery resources |
-| Relationship Patterns | Relationships | 16 | Attachment style + relationship advice |
-| Career Interest Spectrum | Career | 24 | Holland code + direction exploration |
-| SCL-90 Symptom Self-Assessment | Screening | 90 | Nine-factor radar + total symptom score |
-| PHQ-9 Depression Screening | Screening | 9 | 0–27 + five severity levels |
-| PDQ-4+ Personality Screening | Screening | 107 | 12 dimensions + cutoff flags |
-| GAD-7 Anxiety Screening | Screening | 7 | 0–21 + four severity levels |
-| MDQ Bipolar Screening | Screening | 15 | Three-condition rule + symptom distribution |
-| ITQ Trauma Reaction Screening | Screening | 13 | ICD-11 algorithm for PTSD / CPTSD |
+| MBTI 性格测试 | 你大概是哪类性格 | 48 | 16 种性格 + 四个方向 |
+| 大五人格 | 从五个方面看你的性格 | 20 | 一张五边形图 + 解释 |
+| 压力和心情 | 你最近压力多大、心情咋样 | 12 | 压力分数 + 放松小建议 |
+| 相处方式 | 你在感情里是啥样的人 | 16 | 相处类型 + 相处建议 |
+| 职业兴趣 | 你适合干哪类工作 | 24 | 适合的工作方向 |
+| SCL-90 身体心理不适 | 最近有没有各种不舒服 | 90 | 九个方面打分 + 总分 |
+| PHQ-9 心情低落 | 最近两周是不是老不开心 | 9 | 0 到 27 分，分五种程度 |
+| PDQ-4+ 性格习惯 | 一些比较极端的性格习惯 | 107 | 12 个方面，标出要注意的 |
+| GAD-7 紧张焦虑 | 最近两周是不是老紧张担心 | 7 | 0 到 21 分，分四种程度 |
+| MDQ 情绪起落 | 情绪会不会大起大落 | 15 | 看几个条件一起判断 |
+| ITQ 受过创伤后的反应 | 经历过可怕事情后的反应 | 13 | 按国际标准看反应类型 |
 
-### Notes on the screening modules
+### 关于几个"筛查"测试，说几句大白话
 
-- **SCL-90**: 90 symptoms rated 1–5. Produces a total score, global severity index, positive item count, and nine factor scores, plus seven sleep/appetite items. Screening flags use common references: total > 160, positive items > 43, or any factor mean > 2.
-- **PHQ-9**: Nine items about the past two weeks, scored 0–3 for a total of 0–27, split into 0–4 / 5–9 / 10–14 / 15–19 / 20–27. Item 9 asks about self-harm thoughts; when endorsed, the result page shows a safety message.
-- **PDQ-4+**: The Chinese revision contains 107 yes/no items across 12 dimensions (items 106–107 are combined items). Common cutoffs: antisocial ≥ 3; paranoid, schizoid, avoidant, obsessive-compulsive, and passive-aggressive ≥ 4; schizotypal, borderline, histrionic, narcissistic, dependent, and depressive ≥ 5.
-- **GAD-7**: Seven items about the past two weeks, scored 0–3 for a total of 0–21, split into 0–4 / 5–9 / 10–14 / 15–21. A score of ≥10 is the commonly used cutoff; a Cochrane review reports sensitivity ≈ 0.64 and specificity ≈ 0.91.
-- **MDQ**: Thirteen manic/hypomanic symptom items plus two judge items (co-occurrence and functional impact). A common positive screen requires all three: ≥7 symptoms, co-occurrence = yes, and functional impact = yes. Specificity is about 93%–95% but sensitivity about 43%–58%, so a positive result is fairly reliable while a negative result cannot rule out bipolar disorder.
-- **ITQ**: Twelve ICD-11 symptom items plus one functional-impairment item. It does not use a total-score cutoff. A symptom counts only at "moderate" severity (≥2); PTSD requires at least one item each from re-experiencing, avoidance, and threat, plus functional impairment. CPTSD additionally requires one item each from affect regulation, self-concept, and relationships. The result says "probable case", not "diagnosis".
+- **SCL-90**：问你 90 个不舒服的地方，从 1 到 5 打分。会算出总分、平均分，以及九个方面各是几分。有个大概的参考线：总分超过 160、或打分高的题目超过 43 道、或某一方面平均分超过 2，就值得留个心眼。另外还有 7 道题问睡眠和吃饭。
+- **PHQ-9**：问你最近两周的 9 件事，每题 0 到 3 分，加起来 0 到 27 分。分数越高，心情低落越明显。第 9 题问到"不想活/伤害自己"的念头，如果你选了，结果页会自动弹出一句关心和求助的话。
+- **PDQ-4+**：107 道"是/不是"的题，看 12 种性格习惯。这些题目故意写得比较极端，所以请注意：它测出来的东西会受文化背景影响，不能当真到"我就是这个人"的程度。
+- **GAD-7**：问你最近两周的 7 件事，每题 0 到 3 分，加起来 0 到 21 分。10 分以上通常算"比较明显"。这个测试整体是靠谱的，但也不是百分百准。
+- **MDQ**：13 道题问情绪高涨、话多、睡得少这类表现，再加 2 道判断题（这些表现是不是同时出现、有没有影响正常生活）。三样都满足才算"需要注意"。它不太容易漏掉真有问题的人，但也可能误报，所以结果只是个提醒。
+- **ITQ**：12 道题问经历可怕事情后的反应，再加 1 道问"影不影响正常生活"。它不光看分数，还要看你中招的是哪几类反应。结果写的是"可能有这种情况"，不是"确诊"。
 
-Screening results are for reflection only and are not diagnoses. PDQ-4+ items are deliberately extreme and positive rates vary across cultures; SCL-90 and PHQ-9 scores also fluctuate with recent life events. If you are struggling, please seek professional support.
+**再次强调**：这些测试只是帮你了解自己，不是看病，也不是医生下的诊断。心情和状态会随最近发生的事起起伏伏，别因为一次分数就给自己下结论。真的难受，就去找专业的人聊聊。
 
-> Copyright note: The SCL-90 and PDQ-4+ items and their Chinese revisions belong to their original authors and publishers. PHQ-9 and GAD-7 are free to use; MDQ and ITQ usage should follow their rights holders. This project is for personal learning and self-reflection, not commercial or clinical diagnosis. For formal clinical use, obtain an authorized version through proper channels.
+> 几句正经交代（跳过也不影响使用）：SCL-90 和 PDQ-4+ 的题目版权归原作者所有。PHQ-9 和 GAD-7 可以免费用。MDQ 和 ITQ 请按版权方要求使用。这个项目只是个人学习和自我了解用的，不做生意、不当诊断工具。要正式临床用，得走正规渠道拿授权。
 
-## Features
+## 它能干啥
 
-- Filter by topic, pick a random test, answer with number keys, go back one question, and confirm before quitting
-- Result pages with pixel-style radar / gauge / bar charts, dimension interpretation, strengths, blind spots, and suggestions
-- Extra grading, factor comparisons, and crisis resources for clinical screenings
-- Save an A4-ratio result card as a PNG (1680 × 2376), designed for readable text on phones
-- Copy result text to the clipboard
-- My Records: stored in `localStorage`, reviewable and clearable; only complete records are shown
-- Clicking a record expands the full result in place instead of navigating away
-- Responsive layout for phones, tablets, and desktops
-- Honors `prefers-reduced-motion`, with keyboard focus and semantic labels
-- English / Chinese interface with a persistent language preference
+- 按类别找测试、随机抽一个测、用数字键答题、答错了退回上一题、退出前再问你一次
+- 结果页有好看的图（像蜘蛛网的多边形图、仪表盘、柱子图），还告诉你哪里强、哪里弱、怎么改进
+- 筛查类的测试会多给一点分级说明和求助电话
+- 能把结果存成一张手机上看很清楚的图片（A4 比例，字很大）
+- 一键复制结果文字
+- "我的记录"存在本地 SQLite 里，浏览器也留副本；能翻看、能清空，只显示答完的
+- 点一下记录就在原地展开，不用来回跳页面
+- 手机、平板、电脑都能用，自动适配
+- 照顾"减少动画"的系统设置，键盘也能操作
+- 中文英文随便切，选过就记住
 
-## Project structure
+## 文件都是干嘛的
 
 ```text
 .
-├── index.html                 # Page shell, mascot, icons, language switch
-├── css/styles.css             # Visual system and responsive rules
+├── index.html                 # 网页本身、小吉祥物、图标、语言切换
+├── css/styles.css             # 长啥样、手机电脑怎么排
 ├── js/
-│   ├── data.js                # Test library, type profiles, result copy
-│   ├── scales.js              # Scale definitions and items
-│   ├── engine.js              # Scoring and result generation
-│   ├── i18n.en.js             # English translation dictionary
-│   ├── i18n.fragments.js      # Static Chinese fragments for dynamic text
-│   ├── i18n.js                # Runtime i18n, toggle, persistence
-│   └── app.js                 # Routing, quiz, results, records, share card
+│   ├── data.js                # 测试名单、性格介绍、结果文案
+│   ├── scales.js              # 每套题的题目和评分规则
+│   ├── engine.js              # 算分、出结果
+│   ├── i18n.en.js             # 英文词库
+│   ├── i18n.fragments.js      # 中文词库（给动态文字用）
+│   ├── i18n.js                # 切换语言、记住选择
+│   └── app.js                 # 页面跳转、答题、结果、记录、存图
 ├── assets/
 │   ├── favicon.svg
 │   └── fonts/
 │       ├── fusion-pixel.woff2
 │       └── OFL.txt
-├── server.js                  # Zero-dependency local preview server
-├── tests/engine.test.js       # Scoring tests
-└── README.md
+├── data/                      # 自动生成的 SQLite 数据库
+│   └── xinjing.sqlite
+├── server.js                  # 零依赖本地服务 + 记录 API
+├── tests/engine.test.js       # 检查算分对不对
+└── README.md                  # 就是你正在看的这个
 ```
 
-## Fonts
+## 关于字体
 
-Body text uses the system sans-serif stack (Microsoft YaHei on Windows, PingFang on macOS, falling back to Noto Sans SC / system UI). The design favors large, legible text: body text starts at 16px, common text is 18–20px, and headings scale up responsively. The exported card uses the same large-type approach. Earlier releases used the Fusion Pixel Font, but it was designed for 12px integer sizes and became blurred at 13/15px, especially for Chinese, so it is no longer used in the interface or exported cards. The original font files remain in `assets/fonts/`; see [OFL.txt](assets/fonts/OFL.txt) and [TakWolf/fusion-pixel-font](https://github.com/TakWolf/fusion-pixel-font).
+字用的是系统自带的字体（Windows 上的微软雅黑、Mac 上的苹方），字大、看着清楚。早先用过一款像素字体，但中文显示会糊，现在不用了，文件还留在 `assets/fonts/` 里。想了解去看 [OFL.txt](assets/fonts/OFL.txt) 和 [原字体项目](https://github.com/TakWolf/fusion-pixel-font)。
 
-## Tests
+## 开发者才用得上的
 
 ```bash
 node --test tests/engine.test.js
 ```
+这行命令是检查算分对不对的，普通用户不用管。
 
-The suite covers library counts, all 16 MBTI types, reverse scoring, stress band extremes, attachment patterns, Holland codes, and the scoring boundaries, algorithms, safety messages, and invalid-input handling of SCL-90 / PHQ-9 / PDQ-4+ / GAD-7 / MDQ / ITQ.
+## 最后啰嗦一句
 
-## Disclaimer
-
-These tests are tools for self-exploration. They are not psychological diagnoses or medical advice. If you are experiencing ongoing distress, please seek professional help. In mainland China, the national mental health support hotline is 12356 (subject to local availability); in an emergency, call 120 or 110.
+这些测试是帮你了解自己的小工具，不是心理诊断，也不是医嘱。要是持续不开心、影响正常生活了，请去找专业的人。在中国大陆，全国心理援助热线是 **12356**（看当地开通没）；紧急情况打 **120** 或 **110**。
