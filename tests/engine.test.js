@@ -16,9 +16,9 @@ const reverseAware = (test, pickLow) => test.questions.map((question) => {
     : (pickLow ? Math.min(...values) : Math.max(...values));
 });
 
-test('题库总数为 600 题，二十二份测试数量匹配', () => {
-  assert.equal(data.tests.length, 22);
-  assert.equal(data.tests.reduce((sum, item) => sum + item.count, 0), 600);
+test('题库总数为 590 题，二十一份测试数量匹配', () => {
+  assert.equal(data.tests.length, 21);
+  assert.equal(data.tests.reduce((sum, item) => sum + item.count, 0), 590);
   data.tests.forEach((item) => assert.equal(item.questions.length, item.count));
 });
 
@@ -363,23 +363,6 @@ test('HAMD-17 混合选项上限为 52，自评结果带改编说明', () => {
   assert.match(all.note, /他评/);
 });
 
-test('EPDS 选项计分方向与第 10 题安全提示正确', () => {
-  const questions = byId('epds').questions;
-  const zero = engine.scoreTest('epds', questions.map(() => 0));
-  assert.equal(Number(zero.displayValue), 0);
-  assert.equal(zero.bandKey, 'low');
-  assert.equal(zero.safety, false);
-
-  const all = engine.scoreTest('epds', questions.map(() => 3));
-  assert.equal(Number(all.displayValue), 30);
-  assert.equal(all.bandKey, 'likely');
-  assert.equal(all.safety, true);
-
-  // 第 1 题「和以前一样」= 0，最后一项「几乎完全没有」= 3，不是反向题
-  assert.equal(questions[0].options[0].value, 0);
-  assert.equal(questions[0].options[3].value, 3);
-});
-
 test('BAI 总分、分级与 21 个条目正确', () => {
   const questions = byId('bai').questions;
   const zero = engine.scoreTest('bai', questions.map(() => 0));
@@ -490,7 +473,7 @@ test('PSWQ 16–80 分、反向题与分级正确', () => {
 });
 
 test('新增量表均返回完整结果结构', () => {
-  const ids = ['bdi2', 'cesd', 'dass21', 'hamd', 'epds', 'bai', 'stai', 'pdss', 'lsas', 'ocir', 'pswq'];
+  const ids = ['bdi2', 'cesd', 'dass21', 'hamd', 'bai', 'stai', 'pdss', 'lsas', 'ocir', 'pswq'];
   ids.forEach((id) => {
     const test = byId(id);
     const result = engine.scoreTest(id, reverseAware(test, true));
@@ -514,7 +497,6 @@ test('非法答案会被拒绝', () => {
   assert.throws(() => engine.scoreTest('mdq', byId('mdq').questions.map(() => 2)), /答案无效/);
   assert.throws(() => engine.scoreTest('itq', byId('itq').questions.map(() => 5)), /答案无效/);
   assert.throws(() => engine.scoreTest('bdi2', byId('bdi2').questions.map(() => 4)), /答案无效/);
-  assert.throws(() => engine.scoreTest('epds', byId('epds').questions.map(() => 4)), /答案无效/);
   assert.throws(() => engine.scoreTest('stai', byId('stai').questions.map(() => 0)), /答案无效/);
   assert.throws(() => engine.scoreTest('lsas', byId('lsas').questions.map(() => 4)), /答案无效/);
   assert.throws(() => engine.scoreTest('nope', []), /未知测试/);

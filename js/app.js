@@ -4,13 +4,15 @@
 
   const DATA = window.PsyData;
   const ENGINE = window.PsyEngine;
+  const T = (value) => (window.I18N ? window.I18N.t(value) : value);
+  const isEnglish = () => Boolean(window.I18N && window.I18N.lang === 'en');
   if (!DATA || !ENGINE) {
     document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif">页面资源加载失败，请刷新重试。</p>';
     return;
   }
 
   const STORAGE_KEY = 'xinjing.records.v1';
-  const MAX_RECORDS = 24;
+  const MAX_RECORDS = 200;
   const TEST_ICONS = {
     compass: 'icon-compass',
     layers: 'icon-layers',
@@ -24,7 +26,6 @@
     download: 'icon-download',
     copy: 'icon-copy',
     check: 'icon-check',
-    lock: 'icon-lock',
     list: 'icon-list',
     clock: 'icon-clock'
   };
@@ -55,7 +56,7 @@
     records: [],
     storageOk: true,
     activeRecord: null,
-    filter: '全部',
+    filter: '筛查',
     initialized: false
   };
 
@@ -94,16 +95,25 @@
     return `<svg class="${className || 'icon'}" viewBox="${viewBox || '0 0 32 32'}" aria-hidden="true"><use href="#${symbol}"></use></svg>`;
   }
 
+  const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
   function formatDate(iso, withTime) {
     const date = iso ? new Date(iso) : new Date();
-    if (Number.isNaN(date.getTime())) return '刚刚';
+    if (Number.isNaN(date.getTime())) return T('刚刚');
+    if (isEnglish()) {
+      const base = `${MONTHS_EN[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+      return withTime ? `${base} · ${pad(date.getHours())}:${pad(date.getMinutes())}` : base;
+    }
     const base = `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
     return withTime ? `${base} ${pad(date.getHours())}:${pad(date.getMinutes())}` : base;
   }
 
   function formatRecordDate(iso) {
     const date = iso ? new Date(iso) : new Date();
-    if (Number.isNaN(date.getTime())) return '刚刚';
+    if (Number.isNaN(date.getTime())) return T('刚刚');
+    if (isEnglish()) {
+      return `${MONTHS_EN[date.getMonth()]} ${date.getDate()} · ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
     return `${pad(date.getMonth() + 1)}月${pad(date.getDate())}日 · ${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
@@ -117,7 +127,7 @@
 
   /* ---------------- Storage ---------------- */
 
-  // 同一份测试只保留最近做的一次（入参需按时间倒序）
+  // 结果页需要展示同一份测试的每一次记录；记录页再用 latestPerTest 去重展示。
   function latestPerTest(records) {
     const seen = new Set();
     return records.filter((record) => {
@@ -127,6 +137,20 @@
     });
   }
 
+  // 没答完的测试不算结果：必须答案满额且每题都有有效值，否则不进入记录。
+  function isCompleteRecord(record) {
+    if (!record || typeof record.id !== 'string' || !record.result) return false;
+    const test = testById(record.testId);
+    if (!test) return false;
+    const answers = record.answers;
+    if (!Array.isArray(answers) || answers.length !== test.count) return false;
+    // 逐题按索引检查，稀疏数组的空洞也会被当成未作答过滤掉。
+    for (let i = 0; i < test.count; i += 1) {
+      if (answers[i] === undefined || answers[i] === null) return false;
+    }
+    return true;
+  }
+
   function loadRecords() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -134,9 +158,9 @@
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return latestPerTest(parsed
-        .filter((record) => record && typeof record.id === 'string' && testById(record.testId) && record.result)
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()))
+      return parsed
+        .filter(isCompleteRecord)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
         .slice(0, MAX_RECORDS);
     } catch (error) {
       state.storageOk = false;
@@ -163,12 +187,27 @@
   }
 
   function updateRecordBadge() {
-    const count = state.records.length;
+    // 导航角标始终表示「按测试去重后的记录份数」。
+    const listCount = latestPerTest(state.records).length;
     if (els.navRecordCount) {
-      els.navRecordCount.hidden = count === 0;
-      els.navRecordCount.textContent = count > 99 ? '99+' : String(count);
+      els.navRecordCount.hidden = listCount === 0;
+      els.navRecordCount.textContent = listCount > 99 ? '99+' : String(listCount);
     }
+    // 记录页顶部：展开某条结果时显示这份测试做过的次数，否则显示当前列表份数。
+    const detailOpen = Boolean(state.activeRecord && els.recordsDetail && !els.recordsDetail.hidden);
+    const count = detailOpen
+      ? state.records.filter((record) => record.testId === state.activeRecord.testId).length
+      : listCount;
     if (els.recordsTotal) els.recordsTotal.textContent = String(count);
+    if (els.recordsTotalLabel) {
+      if (isEnglish()) {
+        els.recordsTotalLabel.textContent = detailOpen
+          ? (count === 1 ? 'session' : 'sessions')
+          : (count === 1 ? 'record' : 'records');
+      } else {
+        els.recordsTotalLabel.textContent = detailOpen ? '次记录' : '份记录';
+      }
+    }
   }
 
   /* ---------------- Home & test cards ---------------- */
@@ -189,7 +228,6 @@
     cesd: 'CES-D',
     dass21: 'DASS21',
     hamd: 'HAMD',
-    epds: 'EPDS',
     bai: 'BAI',
     stai: 'STAI',
     pdss: 'PDSS',
@@ -215,7 +253,6 @@
     cesd: 'CES-D',
     dass21: 'DASS-21',
     hamd: 'HAMD',
-    epds: 'EPDS',
     bai: 'BAI',
     stai: 'STAI',
     pdss: 'PDSS',
@@ -226,11 +263,40 @@
 
   function renderTestCards(filter) {
     if (!els.testGrid) return;
-    const activeFilter = filter || '全部';
+    const activeFilter = filter || '筛查';
     state.filter = activeFilter;
-    const tests = activeFilter === '全部'
+    const matched = activeFilter === '全部'
       ? DATA.tests
       : DATA.tests.filter((test) => test.category === activeFilter);
+
+    // 同一份测试可能有多条记录，用 Map 一次建好 testId → 最近一条，避免每张卡片都遍历 records
+    const latestByTest = new Map();
+    state.records.forEach((record) => {
+      const known = latestByTest.get(record.testId);
+      if (!known || new Date(record.createdAt).getTime() > new Date(known.createdAt).getTime()) {
+        latestByTest.set(record.testId, record);
+      }
+    });
+
+    // 只在当前筛选结果集内部重排：已测的排前面（最近做过的更靠前），未测的保持 DATA.tests 原始顺序。
+    // 两组都用显式序号兜底，不依赖 sort 的稳定性实现。
+    const sourceOrder = new Map(DATA.tests.map((test, index) => [test.id, index]));
+    const ranked = matched.map((test) => {
+      const latest = latestByTest.get(test.id) || null;
+      return {
+        test,
+        order: sourceOrder.get(test.id),
+        time: latest ? new Date(latest.createdAt).getTime() : 0,
+        tested: Boolean(latest)
+      };
+    });
+    ranked.sort((a, b) => {
+      if (a.tested && b.tested) return b.time - a.time || a.order - b.order;
+      if (a.tested) return -1;
+      if (b.tested) return 1;
+      return a.order - b.order;
+    });
+    const tests = ranked.map((item) => item.test);
 
     els.testGrid.classList.toggle('is-filtered', activeFilter !== '全部');
     els.testGrid.dataset.count = String(tests.length);
@@ -239,7 +305,11 @@
     }
     els.testGrid.innerHTML = tests.map((test) => {
       const classes = ['test-card', `tone-${test.tone}`];
-      const latest = state.records.find((record) => record.testId === test.id);
+      const latest = latestByTest.get(test.id) || null;
+      // 屏幕阅读器拿不到卡片内部文本（aria-label 会覆盖），已测时把最近一次结果一并念出来
+      const ariaLabel = latest
+        ? `${test.title}，${test.count} 道题，约 ${test.duration}，最近一次 ${latest.result.displayValue}，${formatDate(latest.createdAt)}`
+        : `${test.title}，${test.count} 道题，约 ${test.duration}`;
       const latestHtml = latest
         ? `<div class="test-latest" title="${escapeHtml(latest.result.headline)}">
             <span class="test-latest-label">最近一次</span>
@@ -248,8 +318,9 @@
             <span class="test-latest-headline">${escapeHtml(latest.result.headline)}</span>
           </div>`
         : '';
+      const tags = test.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`);
       return `
-        <a class="${classes.join(' ')}" href="#/test/${test.id}" draggable="false" aria-label="${escapeHtml(test.title)}，${test.count} 道题，约 ${escapeHtml(test.duration)}">
+        <a class="${classes.join(' ')}" href="#/test/${test.id}" draggable="false" aria-label="${escapeHtml(ariaLabel)}">
           <span class="test-watermark" aria-hidden="true">${WATERMARKS[test.id] || test.no}</span>
           <div class="test-card-top">
             <span class="test-tag">${escapeHtml(test.category)}</span>
@@ -259,10 +330,10 @@
           <div class="test-card-body">
             <h3>${escapeHtml(test.title)}</h3>
             <p>${escapeHtml(test.description)}</p>
-            <div class="test-tags">${test.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join('')}${latestHtml}</div>
+            <div class="test-tags">${tags.join('')}</div>
+            ${latestHtml}
           </div>
           <div class="test-card-foot">
-            <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-clock"></use></svg>${escapeHtml(test.duration)}</span>
             <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-list"></use></svg>${test.count} 题</span>
             <span class="test-arrow" aria-hidden="true">OPEN <svg class="icon" viewBox="0 0 24 24"><use href="#icon-arrow"></use></svg></span>
           </div>
@@ -358,11 +429,6 @@
       '睡眠、食欲与躯体症状都算抑郁信号',
       '自评仅供参考，正式评估需由专业人员完成'
     ],
-    epds: [
-      '请回想产前或产后的真实情绪状态',
-      '包括情绪低落、自责与兴趣减少等方面',
-      '分数偏高时请主动告诉家人或医生'
-    ],
     bai: [
       '关注焦虑带来的身体感受，如心慌与出汗',
       '按最近一周出现程度作答，不用解释原因',
@@ -432,7 +498,7 @@
     ).join('');
     els.introNote.textContent = test.note;
     els.introIcon.innerHTML = iconSvg(test.icon, '', '0 0 32 32');
-    els.introMeta.textContent = `${test.count} 道题 · 约 ${test.duration}`;
+    els.introMeta.textContent = `${test.count} 道题`;
     els.startTest.innerHTML = `启动测试 ${iconSvg('arrow', 'icon icon-sm', '0 0 24 24')}`;
     els.startTest.setAttribute('aria-label', `开始${test.title}`);
 
@@ -506,7 +572,6 @@
     if (test.id === 'cesd') return '近一周 · 情绪与感受';
     if (test.id === 'dass21') return '近一周 · 抑郁 / 焦虑 / 压力';
     if (test.id === 'hamd') return '近一周 · 抑郁症状';
-    if (test.id === 'epds') return '近七天 · 孕产期情绪';
     if (test.id === 'bai') return '近一周 · 焦虑信号';
     if (test.id === 'pdss') return '近一周 · 惊恐与回避';
     if (test.id === 'ocir') return '近一个月 · 强迫症状';
@@ -525,7 +590,6 @@
     if (test.id === 'cesd') return '回想最近一周，这些感受出现了多少天。';
     if (test.id === 'dass21') return '回想过去一周，这些情况与你的符合程度。';
     if (test.id === 'hamd') return '回想过去一周，按真实情况选择严重程度，不必参考「应该怎样」。';
-    if (test.id === 'epds') return '回想过去七天（包括今天），你真实的感受。';
     if (test.id === 'bai') return '回想过去一周，这些身体和想法上的焦虑信号。';
     if (test.id === 'stai') return '前 20 题按「此刻」作答，后 20 题按「大多数时候」作答。';
     if (test.id === 'pdss') return '回想过去一周的惊恐发作、担忧与回避；没有发作也请照实选择。';
@@ -663,12 +727,12 @@
       try {
         const result = ENGINE.scoreTest(test.id, answers);
         const record = createRecord(test, answers, result);
-        state.records = latestPerTest([record, ...state.records]).slice(0, MAX_RECORDS);
+        state.records = [record, ...state.records].slice(0, MAX_RECORDS);
         const saved = persistRecords(state.records);
         state.activeRecord = record;
         updateRecordBadge();
         renderTestCards(state.filter);
-        window.location.hash = `#/result/${record.id}`;
+        window.location.hash = `#/records/${record.id}`;
         if (!saved) {
           window.setTimeout(() => showToast('本地存储不可用，这份结果只会保留在本次打开中'), 700);
         }
@@ -695,9 +759,10 @@
       const id = raw.slice(7).split(/[/?#]/)[0];
       return { view: 'test', id };
     }
-    if (raw.startsWith('#/result/')) {
-      const id = raw.slice(9).split(/[/?#]/)[0];
-      return { view: 'result', id };
+    // 结果不再单独成页，统一在「我的记录」里展开；旧的结果页链接也走这里。
+    if (raw.startsWith('#/result/') || raw.startsWith('#/records/')) {
+      const id = raw.slice(raw.indexOf('/', 2) + 1).split(/[/?#]/)[0];
+      return { view: 'records', id };
     }
     if (raw === '#/records') return { view: 'records' };
     return { view: 'home' };
@@ -752,10 +817,28 @@
     window.scrollTo(0, 0);
   }
 
-  function routeRecords() {
-    state.activeRecord = null;
+  function routeRecords(id) {
     showView('records');
+    if (els.recordsDetail) els.recordsDetail.hidden = true;
+    if (els.recordsList) els.recordsList.hidden = false;
     renderRecords();
+    if (id) {
+      const record = state.records.find((item) => item.id === id);
+      if (record) {
+        openRecordDetail(record);
+        window.scrollTo(0, 0);
+        const test = testById(record.testId);
+        document.title = `${record.result.headline} · ${test.title} · 心镜`;
+        return;
+      }
+      showToast('这条记录已经找不到，可能已被清空');
+      try {
+        window.history.replaceState(null, '', '#/records');
+      } catch (error) {
+        window.location.hash = '#/records';
+      }
+    }
+    state.activeRecord = null;
     window.scrollTo(0, 0);
     document.title = '我的记录 · 心镜 InnerScope';
   }
@@ -784,28 +867,8 @@
     }
 
     if (route.view === 'records') {
-      routeRecords();
+      routeRecords(route.id);
       return;
-    }
-
-    if (route.view === 'result') {
-      const record = state.records.find((item) => item.id === route.id);
-      if (!record) {
-        showToast('这条记录已经找不到，可能已被清空');
-        routeRecords();
-        try {
-          window.history.replaceState(null, '', '#/records');
-        } catch (error) {
-          window.location.hash = '#/records';
-        }
-        return;
-      }
-      state.activeRecord = record;
-      showView('result');
-      renderResult(record);
-      window.scrollTo(0, 0);
-      const test = testById(record.testId);
-      document.title = `${record.result.headline} · ${test.title} · 心镜`;
     }
   }
 
@@ -900,56 +963,37 @@
     const score = Number(chart.score) || 0;
     const max = Number(chart.max) || 36;
     const fraction = Math.max(0, Math.min(1, score / max));
-    const color = chart.color || chartColorFor(tone);
-    const cx = 180;
-    const cy = 184;
-    const radius = 148;
-    const segments = 20;
-    const gap = 0.032;
-    const pointAt = (angle, r) => ({
-      x: cx + Math.cos(angle) * r,
-      y: cy - Math.sin(angle) * r
-    });
-    let meter = '';
-    for (let index = 0; index < segments; index += 1) {
-      const startAngle = Math.PI - (index * Math.PI) / segments - gap;
-      const endAngle = Math.PI - ((index + 1) * Math.PI) / segments + gap;
-      const start = pointAt(startAngle, radius);
-      const end = pointAt(endAngle, radius);
-      const filled = (index + 0.5) / segments <= fraction;
-      meter += `<path d="M ${start.x.toFixed(1)} ${start.y.toFixed(1)} A ${radius} ${radius} 0 0 1 ${end.x.toFixed(1)} ${end.y.toFixed(1)}" fill="none" stroke="${filled ? color : 'rgba(236,234,223,0.12)'}" stroke-width="12" stroke-linecap="butt" />`;
-    }
-
     const ticks = Array.isArray(chart.ticks) && chart.ticks.length
       ? chart.ticks
       : [0, Math.round(max * 0.25), Math.round(max * 0.5), Math.round(max * 0.75), max];
-    const tickSvg = ticks.filter((tick) => tick >= 0 && tick <= max).map((tick) => {
-      const tickFraction = tick / max;
-      const angle = Math.PI - tickFraction * Math.PI;
-      const label = pointAt(angle, radius + 20);
-      return `<text x="${label.x.toFixed(1)}" y="${(label.y + 3).toFixed(1)}" text-anchor="middle" class="gauge-tick">${tick}</text>`;
-    }).join('');
 
-    const dotAngle = Math.PI - fraction * Math.PI;
-    const dot = pointAt(dotAngle, radius);
-    const dotInner = pointAt(dotAngle, radius - 13);
-    const dotOuter = pointAt(dotAngle, radius + 13);
+    const pct = (fraction * 100).toFixed(2);
     const scoreLabel = chart.scoreLabel || '负荷指数';
     const ariaLabel = chart.ariaLabel || `状态得分 ${score} 分，满分 ${max} 分，${chart.bandLabel || ''}`;
+    const labels = ticks.filter((tick) => tick >= 0 && tick <= max).map((tick) => {
+      const left = ((tick / max) * 100).toFixed(2);
+      return `<span style="left:${left}%">${tick}</span>`;
+    }).join('');
 
     return `
-      <div class="chart-wrap gauge-wrap">
-        <svg class="chart-svg" viewBox="0 0 360 232" role="img" aria-label="${escapeHtml(ariaLabel)}">
-          <path d="M ${cx - radius} ${cy} A ${radius} ${radius} 0 0 1 ${cx + radius} ${cy}" fill="none" stroke="rgba(236,234,223,0.16)" stroke-width="1" stroke-dasharray="3 5" />
-          ${meter}
-          ${tickSvg}
-          <line x1="${dotInner.x.toFixed(1)}" y1="${dotInner.y.toFixed(1)}" x2="${dotOuter.x.toFixed(1)}" y2="${dotOuter.y.toFixed(1)}" stroke="${color}" stroke-width="2" />
-          <rect x="${(dot.x - 3).toFixed(1)}" y="${(dot.y - 3).toFixed(1)}" width="6" height="6" fill="${color}" />
-          <text x="${cx}" y="${cy + 4}" text-anchor="middle" class="gauge-score-line" fill="${color}">
-            <tspan class="gauge-score">${score}</tspan><tspan class="gauge-score-sub" fill="${mutedColorFor(tone)}"> / ${max}</tspan>
-          </text>
-          <text x="${cx}" y="${cy + 36}" text-anchor="middle" class="gauge-caption">${escapeHtml(scoreLabel)}${chart.bandLabel ? ' · ' + escapeHtml(chart.bandLabel) : ''}</text>
-        </svg>
+      <div class="gauge-panel" role="img" aria-label="${escapeHtml(ariaLabel)}">
+        <div class="gauge-main">
+          <div>
+            <span class="gauge-kicker">${escapeHtml(scoreLabel)} / TOTAL</span>
+            <div class="gauge-value"><b>${score}</b><span>/ ${max}</span></div>
+          </div>
+          <div class="gauge-state">
+            <span class="gauge-state-mark"></span>
+            <strong>${escapeHtml(chart.bandLabel || '')}</strong>
+          </div>
+        </div>
+        <div class="gauge-scale">
+          <div class="gauge-track">
+            <div class="gauge-fill" style="width:${pct}%"></div>
+            <div class="gauge-marker" style="left:${pct}%"></div>
+          </div>
+          <div class="gauge-ticks">${labels}</div>
+        </div>
       </div>`;
   }
 
@@ -965,22 +1009,36 @@
   }
 
   function pairedChartHtml(dimensions) {
-    return `<div class="paired-scale">${dimensions.map((dimension) => {
+    return `<div class="paired-scale">${dimensions.map((dimension, index) => {
       const leftChosen = dimension.chosen === dimension.left.letter;
       const rightChosen = dimension.chosen === dimension.right.letter;
+      const leftPct = dimension.left.pct;
+      const rightPct = dimension.right.pct;
+      // 中点出发的单向刻度：marker 落在右侧占比处，色块只画中点到 marker 的一段，
+      // 让「偏向哪一侧、偏了多少」一眼可读。
+      const marker = Math.max(0, Math.min(100, rightPct));
+      const fillLeft = Math.min(50, marker);
+      const fillWidth = Math.abs(marker - 50);
       return `
-        <div class="paired-row">
-          <div class="paired-head">
+        <article class="paired-row">
+          <div class="paired-top">
+            <div class="paired-axis"><span>${pad(index + 1)}</span>${escapeHtml(dimension.label || `${dimension.left.letter}/${dimension.right.letter}`)}</div>
+            <span class="paired-badge">${escapeHtml(dimension.chosen)}</span>
+          </div>
+          <div class="paired-poles">
             <span class="paired-side${leftChosen ? ' is-chosen' : ''}"><b>${dimension.left.letter}</b>${escapeHtml(dimension.left.name)}</span>
-            <span class="paired-mid">${dimension.left.pct}% · ${dimension.right.pct}%</span>
             <span class="paired-side${rightChosen ? ' is-chosen' : ''}">${escapeHtml(dimension.right.name)}<b>${dimension.right.letter}</b></span>
           </div>
-          <div class="paired-track">
-            <span class="${leftChosen ? 'is-chosen' : ''}" style="width:${dimension.left.pct}%"></span>
-            <span class="${rightChosen ? 'is-chosen' : ''}" style="width:${dimension.right.pct}%"></span>
+          <div class="paired-track" aria-hidden="true">
+            <span class="paired-fill" style="left:${fillLeft}%;width:${fillWidth}%"></span>
+            <span class="paired-marker" style="left:${marker}%"></span>
+          </div>
+          <div class="paired-percent">
+            <span class="${leftChosen ? 'is-chosen' : ''}">${leftPct}%</span>
+            <span class="${rightChosen ? 'is-chosen' : ''}">${rightPct}%</span>
           </div>
           <p class="paired-note">${escapeHtml(dimension.note)}</p>
-        </div>`;
+        </article>`;
     }).join('')}</div>`;
   }
 
@@ -1032,12 +1090,15 @@
       let note = dimension.note || '';
       if (test.id === 'bigfive') note = dimension.desc || '';
       if (test.id === 'career') note = dimension.desc || '';
+      // 通用程度套话不占一列：条目列表只列名称与分数，两列排布。
+      const genericNote = /^\s*(?:这一项(?:比较明显|有一些表现|偶尔出现|几乎没有出现|出现的天数较多|在一半以上的天数里出现|没有报告)|过去两周几乎没有出现|在这一项上报告了相关表现)。?\s*$/;
+      if (genericNote.test(note) || /^出现这类念头时/.test(note)) note = '';
       const label = dimension.labelText
         || `${dimension.name}${dimension.pct !== undefined ? ` ${dimension.pct}%` : ''}`;
       return `
-        <div class="dimension-row${highlight ? ' is-highlight' : ''}">
+        <div class="dimension-row${highlight ? ' is-highlight' : ''}${note ? ' has-note' : ''}">
           <span>${escapeHtml(label)}</span>
-          <p>${escapeHtml(note)}</p>
+          ${note ? `<p>${escapeHtml(note)}</p>` : ''}
         </div>`;
     }).join('')}</div>`;
   }
@@ -1102,7 +1163,6 @@
     if (testId === 'cesd') return '情绪不是天气，但也不是判决；它更像一段需要被照料的时期。';
     if (testId === 'dass21') return '抑郁、焦虑和压力常常一起来，也可以分别被照顾。';
     if (testId === 'hamd') return '自评能帮你整理感受，真正的评估仍需要一次认真的对话。';
-    if (testId === 'epds') return '成为母亲不等于必须独自承受；求助是照顾自己，也是照顾孩子。';
     if (testId === 'bai') return '身体的警报很真实，但它不一定意味着危险。';
     if (testId === 'stai') return '此刻的紧张会过去，长期的担忧也可以被慢慢松动。';
     if (testId === 'pdss') return '惊恐是一次假警报，不必因此把生活越缩越小。';
@@ -1112,7 +1172,76 @@
     return '你不必成为某种人，你只需要更清楚地成为自己。';
   }
 
-  function renderResult(record) {
+  function historyDimsHtml(record) {
+    const dims = record.result && record.result.dimensions;
+    if (!Array.isArray(dims) || !dims.length) return '';
+
+    const items = dims.slice(0, 12).map((dimension) => {
+      const name = dimension.short || dimension.name || dimension.label || dimension.code || '';
+      if (!name) return '';
+      let value = dimension.valueText;
+      if (value === undefined || value === null || value === '') {
+        if (typeof dimension.score === 'number') value = `${dimension.score} 分`;
+        else if (typeof dimension.pct === 'number') value = `${dimension.pct}%`;
+        else if (dimension.left && dimension.right) value = `${dimension.left.pct}% / ${dimension.right.pct}%`;
+      }
+      if (value === undefined || value === null || value === '') return '';
+      const highlight = dimension.highlight === true
+        || (typeof dimension.score === 'number' && dimension.score >= 2);
+      const note = dimension.note || '';
+      return `<span class="history-dim${highlight ? ' is-highlight' : ''}"${note ? ` title="${escapeHtml(note)}"` : ''}>${escapeHtml(String(name))} <b>${escapeHtml(String(value))}</b></span>`;
+    }).filter(Boolean).join('');
+
+    if (!items) return '';
+    const more = dims.length > 12 ? `<span class="history-dim-more">+${dims.length - 12}</span>` : '';
+    return `<span class="history-dims">${items}${more}</span>`;
+  }
+
+  function renderResultHistory(record) {
+    const test = testById(record.testId);
+    const tone = record.result.tone || test.tone;
+    const items = state.records.filter((item) => item.testId === record.testId);
+    if (!items.length) return '';
+
+    const rows = items.map((item) => {
+      const isCurrent = item.id === record.id;
+      // 历史卡片里主结果要足够醒目：中文短词（如「焦虑型」「筛查阳性」）按正常字号，
+      // 只有真正过长的文本才降为小字，避免沿用结果页大数字的 valueSizeClass 规则。
+      const isLongValue = Array.from(String(item.result.displayValue || '')).length > 6;
+      return `
+        <div class="history-row${isCurrent ? ' is-current' : ''}">
+          <a class="history-link" href="#/records/${item.id}" aria-label="查看 ${escapeHtml(formatRecordDate(item.createdAt))} 的${escapeHtml(test.title)}结果">
+            <span class="history-meta">
+              <time datetime="${escapeHtml(item.createdAt)}">${escapeHtml(formatRecordDate(item.createdAt))}</time>
+              <span class="history-state">${isCurrent ? '当前' : '查看 →'}</span>
+            </span>
+            <span class="history-main">
+              <span class="history-value${isLongValue ? ' is-long' : ''}">${escapeHtml(item.result.displayValue)}</span>
+              <span class="history-headline">${escapeHtml(item.result.headline)}</span>
+            </span>
+            ${historyDimsHtml(item)}
+          </a>
+          <button class="history-delete" type="button" data-delete-record="${item.id}" aria-label="删除这条记录" title="删除这次记录">
+            ${iconSvg('trash', 'icon', '0 0 24 24')}<span>删除</span>
+          </button>
+        </div>`;
+    }).join('');
+
+    return `
+      <section class="result-history tone-${tone}">
+        <div class="history-head">
+          <div>
+            <p class="panel-eyebrow">LOCAL HISTORY / 历史记录</p>
+            <h2>这份测试做过 ${items.length} 次</h2>
+          </div>
+          <p class="history-note">点开任意一次查看当时的结果；删除只影响这一条。</p>
+        </div>
+        <div class="history-list">${rows}</div>
+      </section>`;
+  }
+
+  // 结果正文模板：结果页与「我的记录」页内展开共用同一份渲染，保证两处内容一致。
+  function buildResultHtml(record) {
     const test = testById(record.testId);
     const result = record.result;
     const tone = result.tone || test.tone;
@@ -1121,13 +1250,14 @@
     const tipsBlock = result.blocks.find((block) => block.type === 'tips' && block.items && block.items.length);
     const firstStep = tipsBlock ? tipsBlock.items[0] : '';
     const noteText = result.note || test.note;
-    const chips = [test.category, `${test.count} 道题`, test.duration];
+    const noteBarHtml = noteText ? `<p class="result-note-bar">${escapeHtml(noteText)}</p>` : '';
+    const isPairedChart = result.chart && result.chart.type === 'paired';
+    const chips = [test.category, `${test.count} 道题`];
 
-    els.resultContent.innerHTML = `
+    return `
       <div class="result-report tone-${tone}">
         <div class="report-system-line">
           <span>[ OUTPUT / READY ]</span>
-          <span>MODULE ${test.no} · ${escapeHtml(test.category)} · ${formatDate(record.createdAt)}</span>
           <span>LOCAL ARCHIVE <i class="status-led status-led--mint"></i></span>
         </div>
 
@@ -1171,11 +1301,9 @@
           <section class="panel result-chart-card">
             <p class="panel-eyebrow">YOUR PATTERN / 数据切片</p>
             <h2>${escapeHtml(result.dimsTitle)}</h2>
-            ${noteText ? `<p class="result-note-bar">
-              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-lock"></use></svg>
-              ${escapeHtml(noteText)}
-            </p>` : ''}
+            ${isPairedChart ? noteBarHtml : ''}
             ${renderChart(result, test)}
+            ${isPairedChart ? '' : noteBarHtml}
             ${renderDimensions(result, test)}
           </section>
           <aside class="panel result-summary-card">
@@ -1190,25 +1318,48 @@
         <div class="result-blocks layout-${test.id}">
           ${blocks.map(renderBlock).join('')}
         </div>
+
+        ${renderResultHistory(record)}
       </div>`;
+  }
 
-    const savedNote = $('.saved-note');
-    if (savedNote) {
-      savedNote.innerHTML = state.storageOk
-        ? '<svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-check"></use></svg> 已保存到「我的记录」'
-        : '<svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-lock"></use></svg> 仅保留在本次打开中';
-    }
-
-    renderNextTests(test.id);
-
-    const downloadButton = $('[data-result-action="download"]', els.resultContent);
-    const copyButton = $('[data-result-action="copy"]', els.resultContent);
-    const retakeButton = $('[data-result-action="retake"]', els.resultContent);
+  // 结果正文里的交互：下载卡片 / 复制 / 重测 / 历史删除。
+  // root 可以是结果页容器，也可以是记录页内展开的详情容器。
+  function bindResultActions(root, record) {
+    const downloadButton = $('[data-result-action="download"]', root);
+    const copyButton = $('[data-result-action="copy"]', root);
+    const retakeButton = $('[data-result-action="retake"]', root);
     if (downloadButton) downloadButton.addEventListener('click', () => downloadShareCard(record, downloadButton));
     if (copyButton) copyButton.addEventListener('click', () => copyResult(record, copyButton));
     if (retakeButton) retakeButton.addEventListener('click', () => {
       window.location.hash = `#/test/${record.testId}`;
     });
+
+    const historyList = $('.result-history', root);
+    if (historyList) {
+      historyList.addEventListener('click', (event) => {
+        const deleteButton = event.target.closest('[data-delete-record]');
+        if (!deleteButton) return;
+        event.preventDefault();
+        event.stopPropagation();
+        deleteRecord(deleteButton.dataset.deleteRecord);
+      });
+    }
+  }
+
+  function renderResult(record) {
+    const test = testById(record.testId);
+    els.resultContent.innerHTML = buildResultHtml(record);
+
+    const savedNote = $('.saved-note');
+    if (savedNote) {
+      savedNote.innerHTML = state.storageOk
+        ? '<svg class="icon icon-xs" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-check"></use></svg> 已保存到「我的记录」'
+        : '仅保留在本次打开中';
+    }
+
+    renderNextTests(test.id);
+    bindResultActions(els.resultContent, record);
 
     window.setTimeout(() => {
       const headline = $('.result-headline', els.resultContent);
@@ -1227,7 +1378,7 @@
       })
       .slice(0, 3);
     els.nextTests.innerHTML = others.map((test) => `
-      <a class="next-test tone-${test.tone}" href="#/test/${test.id}">
+      <a class="next-test tone-${test.tone}" href="#/test/${test.id}" draggable="false">
         <span>MODULE ${test.no} / ${escapeHtml(test.category)}</span>
         <h3>${escapeHtml(test.title)}</h3>
         <span>进入模块 ${iconSvg('arrow', 'icon', '0 0 24 24')}</span>
@@ -1276,6 +1427,130 @@
 
   /* ---------------- Share card ---------------- */
 
+  // Canvas 矢量图标：透明底、纯色填充，缩放后依然清晰，不依赖 emoji 字体。
+  function drawCanvasIcon(ctx, type, x, y, size, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    const s = size;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    switch (type) {
+      case 'heart': {
+        const r = s * 0.28;
+        ctx.beginPath();
+        ctx.arc(s * 0.32, s * 0.36, r, 0, Math.PI * 2);
+        ctx.arc(s * 0.68, s * 0.36, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(s * 0.07, s * 0.44);
+        ctx.lineTo(s * 0.93, s * 0.44);
+        ctx.lineTo(s * 0.5, s * 0.97);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+      case 'spark': {
+        ctx.beginPath();
+        ctx.moveTo(s * 0.5, 0);
+        ctx.quadraticCurveTo(s * 0.6, s * 0.4, s, s * 0.5);
+        ctx.quadraticCurveTo(s * 0.6, s * 0.6, s * 0.5, s);
+        ctx.quadraticCurveTo(s * 0.4, s * 0.6, 0, s * 0.5);
+        ctx.quadraticCurveTo(s * 0.4, s * 0.4, s * 0.5, 0);
+        ctx.fill();
+        break;
+      }
+      case 'star': {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i += 1) {
+          const radius = i % 2 === 0 ? s * 0.5 : s * 0.22;
+          const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+          const px = s / 2 + Math.cos(angle) * radius;
+          const py = s / 2 + Math.sin(angle) * radius;
+          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+      case 'leaf': {
+        ctx.beginPath();
+        ctx.moveTo(s * 0.12, s * 0.88);
+        ctx.bezierCurveTo(s * 0.05, s * 0.35, s * 0.4, s * 0.02, s * 0.94, s * 0.08);
+        ctx.bezierCurveTo(s * 0.98, s * 0.62, s * 0.65, s * 0.95, s * 0.12, s * 0.88);
+        ctx.fill();
+        ctx.strokeStyle = '#f7f4ec';
+        ctx.lineWidth = Math.max(1, s * 0.055);
+        ctx.beginPath();
+        ctx.moveTo(s * 0.16, s * 0.84);
+        ctx.lineTo(s * 0.8, s * 0.2);
+        ctx.stroke();
+        break;
+      }
+      case 'wave': {
+        ctx.lineWidth = Math.max(2, s * 0.14);
+        for (let row = 0; row < 3; row += 1) {
+          const baseY = s * (0.28 + row * 0.22);
+          ctx.beginPath();
+          ctx.moveTo(s * 0.08, baseY);
+          ctx.bezierCurveTo(s * 0.28, baseY - s * 0.16, s * 0.42, baseY + s * 0.16, s * 0.62, baseY);
+          ctx.bezierCurveTo(s * 0.78, baseY - s * 0.14, s * 0.86, baseY + s * 0.08, s * 0.94, baseY);
+          ctx.stroke();
+        }
+        break;
+      }
+      case 'compass': {
+        ctx.lineWidth = Math.max(2, s * 0.1);
+        ctx.beginPath();
+        ctx.arc(s / 2, s / 2, s * 0.42, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(s * 0.72, s * 0.28);
+        ctx.lineTo(s * 0.58, s * 0.58);
+        ctx.lineTo(s * 0.28, s * 0.72);
+        ctx.lineTo(s * 0.42, s * 0.42);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+      case 'chat': {
+        const r = s * 0.18;
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.arcTo(s, 0, s, s * 0.72, r);
+        ctx.arcTo(s, s * 0.72, 0, s * 0.72, r);
+        ctx.arcTo(0, s * 0.72, 0, 0, r);
+        ctx.arcTo(0, 0, s, 0, r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(s * 0.22, s * 0.68);
+        ctx.lineTo(s * 0.18, s * 0.96);
+        ctx.lineTo(s * 0.44, s * 0.68);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+      case 'bars': {
+        const heights = [0.42, 0.72, 0.95];
+        ctx.fillStyle = color;
+        heights.forEach((h, i) => {
+          ctx.fillRect(s * (0.1 + i * 0.3), s * (1 - h), s * 0.2, s * h);
+        });
+        break;
+      }
+      case 'dot':
+      default: {
+        ctx.beginPath();
+        ctx.arc(s / 2, s / 2, s / 2, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+    }
+    ctx.restore();
+  }
+
   function wrapCanvasText(ctx, text, maxWidth, maxLines) {
     const chars = Array.from(String(text || ''));
     const lines = [];
@@ -1306,11 +1581,15 @@
     const result = record.result;
     const test = testById(record.testId);
     if (test.id === 'mbti') {
-      return result.dimensions.map((dimension) => ({
-        label: `${dimension.label} · ${dimension.left.letter}/${dimension.right.letter}`,
-        pct: dimension.left.pct,
-        text: `${dimension.left.letter} ${dimension.left.pct}% · ${dimension.right.letter} ${dimension.right.pct}%`
-      }));
+      return result.dimensions.map((dimension) => {
+        const chosen = dimension.chosen === dimension.left.letter ? dimension.left : dimension.right;
+        const other = dimension.chosen === dimension.left.letter ? dimension.right : dimension.left;
+        return {
+          label: `${dimension.label} · ${dimension.left.letter}/${dimension.right.letter}`,
+          pct: chosen.pct,
+          text: `${chosen.letter} ${chosen.pct}% · ${other.letter} ${other.pct}%`
+        };
+      });
     }
     if (test.id === 'career') {
       return [...result.dimensions].sort((a, b) => b.pct - a.pct).slice(0, 5).map((dimension) => ({
@@ -1321,7 +1600,7 @@
     }
     const dims = [...result.dimensions];
     if (['attachment', 'bigfive', 'scl90', 'phq9', 'pdq4',
-      'bdi2', 'cesd', 'dass21', 'hamd', 'epds', 'bai', 'stai', 'pdss', 'lsas', 'ocir', 'pswq'].includes(test.id)) {
+      'bdi2', 'cesd', 'dass21', 'hamd', 'bai', 'stai', 'pdss', 'lsas', 'ocir', 'pswq'].includes(test.id)) {
       dims.sort((a, b) => b.pct - a.pct);
     }
     return dims.slice(0, 5).map((dimension) => ({
@@ -1336,216 +1615,174 @@
     const result = record.result;
     const original = button.innerHTML;
     button.disabled = true;
-    button.innerHTML = '生成中…';
+    button.innerHTML = T('生成中…');
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
+      // A4 纵向比例（210:297）。字号整体放大、分区用彩色图标引导，
+      // 手机上缩小到一屏宽时正文依然能读清。
+      const width = 840;
+      const height = 1188;
+      const exportScale = 2;
       const canvas = document.createElement('canvas');
-      canvas.width = 1080;
-      canvas.height = 1440;
+      canvas.width = width * exportScale;
+      canvas.height = height * exportScale;
       const ctx = canvas.getContext('2d');
-      const accent = chartColorFor(result.tone || test.tone);
-      const uiFont = '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif';
-      const width = 1080;
-      const height = 1440;
-      const margin = 72;
-      const contentWidth = width - margin * 2;
-      const ink = '#f2f0e6';
-      const muted = '#b4b9aa';
-      const dim = '#92998a';
+      ctx.scale(exportScale, exportScale);
+      ctx.textBaseline = 'alphabetic';
 
-      ctx.fillStyle = '#141714';
+      const darken = (hex, factor) => {
+        const value = parseInt(hex.slice(1), 16);
+        const r = Math.round(((value >> 16) & 255) * factor);
+        const g = Math.round(((value >> 8) & 255) * factor);
+        const b = Math.round((value & 255) * factor);
+        return `rgb(${r}, ${g}, ${b})`;
+      };
+      const accent = darken(chartColorFor(result.tone || test.tone), 0.6);
+      const palette = ['#2f8f83', '#d96a58', '#7b63b8', '#c08a2e', '#5f9a5b'];
+      const uiFont = '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif';
+      const margin = 60;
+      const contentWidth = width - margin * 2;
+      const ink = '#202620';
+      const muted = '#556057';
+      const dim = '#838b80';
+      const rule = '#dcd8cd';
+
+      ctx.fillStyle = '#f7f4ec';
       ctx.fillRect(0, 0, width, height);
 
-      // Pixel-grid texture.
-      ctx.fillStyle = 'rgba(236,234,223,0.055)';
-      for (let y = 0; y < height; y += 6) {
-        for (let x = 0; x < width; x += 6) {
-          ctx.fillRect(x, y, 1, 1);
-        }
-      }
-
-      // Accent wash.
-      const glow = ctx.createRadialGradient(820, 160, 10, 820, 160, 520);
-      glow.addColorStop(0, `${accent}20`);
-      glow.addColorStop(1, `${accent}00`);
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, 760);
-
-      // Hand-drawn-ish double frame.
-      ctx.strokeStyle = 'rgba(236,234,223,0.32)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(34.5, 34.5, width - 69, height - 69);
-      ctx.strokeStyle = 'rgba(236,234,223,0.12)';
+      // 外框 + 顶部彩色分段条
+      ctx.strokeStyle = rule;
       ctx.lineWidth = 1;
-      ctx.setLineDash([4, 6]);
-      ctx.strokeRect(47.5, 47.5, width - 95, height - 95);
-      ctx.setLineDash([]);
-      ctx.fillStyle = accent;
-      ctx.font = `400 20px ${uiFont}`;
-      ctx.fillText('+', 59, 71);
-      ctx.textAlign = 'right';
-      ctx.fillText('+', width - 59, 71);
-      ctx.textAlign = 'left';
-      ctx.fillText('+', 59, height - 58);
-      ctx.textAlign = 'right';
-      ctx.fillText('+', width - 59, height - 58);
-      ctx.textAlign = 'left';
+      ctx.strokeRect(23.5, 23.5, width - 47, height - 47);
+      const stripeWidth = (width - 48) / palette.length;
+      palette.forEach((color, i) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(24 + i * stripeWidth, 24, stripeWidth - 2, 6);
+      });
 
-      // Pixel mascot mark.
-      const markX = margin;
-      const markY = 76;
-      ctx.fillStyle = '#E8D471';
-      ctx.fillRect(markX + 8, markY, 18, 2);
-      ctx.fillRect(markX + 4, markY + 2, 26, 22);
-      ctx.fillRect(markX + 8, markY + 24, 18, 8);
-      ctx.fillStyle = '#242722';
-      ctx.fillRect(markX + 8, markY + 5, 18, 16);
-      ctx.fillStyle = '#8BE3B0';
-      ctx.fillRect(markX + 11, markY + 9, 3, 5);
-      ctx.fillRect(markX + 20, markY + 9, 3, 5);
+      // 页眉
       ctx.fillStyle = accent;
-      ctx.fillRect(markX + 16, markY + 16, 3, 2);
-
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(margin, 62, 48, 48, 10);
+      else ctx.rect(margin, 62, 48, 48);
+      ctx.fill();
+      drawCanvasIcon(ctx, 'heart', margin + 12, 74, 24, '#fffdf6');
       ctx.fillStyle = ink;
-      ctx.font = `700 38px ${uiFont}`;
-      ctx.fillText('心镜', margin + 48, 101);
+      ctx.font = `700 30px ${uiFont}`;
+      ctx.fillText(T('心镜'), margin + 62, 91);
       ctx.fillStyle = dim;
-      ctx.font = `400 18px ${uiFont}`;
-      ctx.fillText('INNER SCOPE / RESULT CARD', margin + 49, 119);
-
+      ctx.font = `600 13px ${uiFont}`;
+      ctx.fillText('INNER SCOPE / RESULT REPORT', margin + 63, 111);
       ctx.textAlign = 'right';
       ctx.fillStyle = muted;
-      ctx.font = `400 20px ${uiFont}`;
-      ctx.fillText(formatDate(record.createdAt), width - margin, 97);
+      ctx.font = `600 18px ${uiFont}`;
+      ctx.fillText(formatDate(record.createdAt), width - margin, 88);
       ctx.fillStyle = dim;
-      ctx.font = `400 18px ${uiFont}`;
-      ctx.fillText(`MODULE ${test.no} / ${test.category}`, width - margin, 118);
+      ctx.font = `500 13px ${uiFont}`;
+      ctx.fillText(`MODULE ${test.no} / ${T(test.category)}`, width - margin, 111);
       ctx.textAlign = 'left';
+      ctx.fillStyle = rule;
+      ctx.fillRect(margin, 140, contentWidth, 1);
 
-      ctx.strokeStyle = 'rgba(236,234,223,0.2)';
-      ctx.setLineDash([4, 5]);
-      ctx.beginPath();
-      ctx.moveTo(margin, 154);
-      ctx.lineTo(width - margin, 154);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
+      // 主结果
+      drawCanvasIcon(ctx, 'spark', margin, 164, 18, palette[3]);
       ctx.fillStyle = accent;
-      ctx.font = `400 20px ${uiFont}`;
-      ctx.fillText(`[ ${result.label} ]`, margin, 207);
+      ctx.font = `700 17px ${uiFont}`;
+      ctx.fillText(`[ ${T(result.label)} ]`, margin + 28, 179);
 
-      const value = String(result.displayValue);
+      const value = T(String(result.displayValue));
       const hasChinese = /[\u4e00-\u9fa5]/.test(value);
-      const valueSize = hasChinese ? 108 : Array.from(value).length >= 4 ? 138 : 168;
+      const valueSize = hasChinese ? 92 : Array.from(value).length >= 4 ? 116 : 148;
       ctx.fillStyle = accent;
       ctx.font = `700 ${valueSize}px ${uiFont}`;
-      ctx.fillText(value, margin - 2, 334);
+      ctx.fillText(value, margin - 2, 310);
       const valueWidth = ctx.measureText(value).width;
       if (result.displayUnit) {
         ctx.fillStyle = muted;
-        ctx.font = `400 32px ${uiFont}`;
-        ctx.fillText(result.displayUnit, margin + valueWidth + 12, 334);
+        ctx.font = `600 28px ${uiFont}`;
+        ctx.fillText(T(result.displayUnit), margin + valueWidth + 14, 306);
       }
       ctx.fillStyle = dim;
+      ctx.font = `600 17px ${uiFont}`;
+      ctx.fillText(`${T(result.displayCaption || '')} / ${test.count} QUESTIONS`, margin + 2, 348);
+
+      // 标题与副标题：固定分区，超长文本按行数截断，避免挤占下方内容
+      ctx.fillStyle = ink;
+      ctx.font = `700 46px ${uiFont}`;
+      wrapCanvasText(ctx, T(result.headline), contentWidth - 8, 2).forEach((line, index) => {
+        ctx.fillText(line, margin, 412 + index * 54);
+      });
+      ctx.fillStyle = muted;
+      ctx.font = `400 23px ${uiFont}`;
+      wrapCanvasText(ctx, T(result.tagline), contentWidth - 8, 2).forEach((line, index) => {
+        ctx.fillText(line, margin, 510 + index * 30);
+      });
+
+      ctx.fillStyle = rule;
+      ctx.fillRect(margin, 572, contentWidth, 1);
+
+      // 结论摘要
+      drawCanvasIcon(ctx, 'chat', margin, 594, 22, palette[1]);
+      ctx.fillStyle = palette[1];
+      ctx.font = `700 16px ${uiFont}`;
+      ctx.fillText(T('01 / 结论'), margin + 32, 612);
+      ctx.fillStyle = ink;
+      ctx.font = `700 28px ${uiFont}`;
+      ctx.fillText(T('这份结果想告诉你'), margin, 652);
+      ctx.fillStyle = muted;
       ctx.font = `400 22px ${uiFont}`;
-      ctx.fillText(`${result.displayCaption || ''} / ${test.count} QUESTIONS`, margin + 2, 370);
-
-      let y = 442;
-      ctx.fillStyle = ink;
-      ctx.font = `700 54px ${uiFont}`;
-      const headlineLines = wrapCanvasText(ctx, result.headline, contentWidth - 20, 2);
-      headlineLines.forEach((line) => {
-        ctx.fillText(line, margin, y);
-        y += 66;
+      wrapCanvasText(ctx, T(result.summary), contentWidth - 8, 3).forEach((line, index) => {
+        ctx.fillText(line, margin, 692 + index * 34);
       });
 
-      y += 10;
-      ctx.fillStyle = muted;
-      ctx.font = `400 30px ${uiFont}`;
-      const taglineLines = wrapCanvasText(ctx, result.tagline, contentWidth - 30, 2);
-      taglineLines.forEach((line) => {
-        ctx.fillText(line, margin, y);
-        y += 40;
-      });
+      ctx.fillStyle = rule;
+      ctx.fillRect(margin, 792, contentWidth, 1);
 
-      let dividerY = Math.max(y + 30, 706);
-      ctx.strokeStyle = 'rgba(236,234,223,0.2)';
-      ctx.setLineDash([4, 5]);
-      ctx.beginPath();
-      ctx.moveTo(margin, dividerY);
-      ctx.lineTo(width - margin, dividerY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = accent;
-      ctx.font = `400 18px ${uiFont}`;
-      ctx.fillText('// IN SHORT', margin, dividerY + 40);
-      ctx.fillStyle = ink;
-      ctx.font = `700 30px ${uiFont}`;
-      ctx.fillText('这份结果想告诉你', margin, dividerY + 72);
-
-      ctx.fillStyle = muted;
-      ctx.font = `400 28px ${uiFont}`;
-      const summaryLines = wrapCanvasText(ctx, result.summary, contentWidth - 20, 3);
-      let summaryY = dividerY + 108;
-      summaryLines.forEach((line) => {
-        ctx.fillText(line, margin, summaryY);
-        summaryY += 37;
-      });
-
+      // 维度条：每行独立彩色圆点与进度条
+      drawCanvasIcon(ctx, 'bars', margin, 814, 22, palette[0]);
+      ctx.fillStyle = palette[0];
+      ctx.font = `700 16px ${uiFont}`;
+      ctx.fillText(T('02 / 维度'), margin + 32, 832);
       const metrics = shareMetrics(record);
-      const metricsY = Math.max(summaryY + 26, dividerY + 218);
-      ctx.fillStyle = accent;
-      ctx.font = `400 18px ${uiFont}`;
-      ctx.fillText('// YOUR PATTERN', margin, metricsY);
-
-      const rowHeight = 46;
-      let metricY = metricsY + 40;
-      metrics.forEach((metric) => {
-        ctx.fillStyle = muted;
-        ctx.font = `400 22px ${uiFont}`;
-        ctx.fillText(metric.label, margin, metricY);
-        ctx.textAlign = 'right';
+      metrics.forEach((metric, index) => {
+        const color = palette[index % palette.length];
+        const rowY = 872 + index * 42;
+        drawCanvasIcon(ctx, 'dot', margin, rowY - 13, 12, color);
         ctx.fillStyle = ink;
-        ctx.font = `400 20px ${uiFont}`;
-        ctx.fillText(metric.text, width - margin, metricY);
+        ctx.font = `600 21px ${uiFont}`;
+        ctx.fillText(T(metric.label), margin + 22, rowY);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = muted;
+        ctx.font = `600 19px ${uiFont}`;
+        ctx.fillText(T(metric.text), width - margin, rowY);
         ctx.textAlign = 'left';
-
-        const trackY = metricY + 12;
-        ctx.strokeStyle = 'rgba(236,234,223,0.22)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(margin + 0.5, trackY + 0.5, contentWidth - 1, 6);
-        ctx.fillStyle = accent;
-        ctx.fillRect(margin + 1, trackY + 1, Math.max(2, (contentWidth - 2) * (metric.pct / 100)), 5);
-        metricY += rowHeight;
+        ctx.fillStyle = '#e4e0d5';
+        ctx.fillRect(margin, rowY + 10, contentWidth, 8);
+        ctx.fillStyle = color;
+        ctx.fillRect(margin, rowY + 10, Math.max(4, contentWidth * (metric.pct / 100)), 8);
       });
 
-      ctx.fillStyle = dim;
-      ctx.font = `400 28px ${uiFont}`;
-      ctx.textAlign = 'center';
-      ctx.fillText('你不需要被定义，允许自己复杂。', width / 2, 1290);
-      ctx.textAlign = 'left';
-
-      ctx.strokeStyle = 'rgba(236,234,223,0.2)';
-      ctx.setLineDash([4, 5]);
-      ctx.beginPath();
-      ctx.moveTo(margin, 1330);
-      ctx.lineTo(width - margin, 1330);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
+      // 页脚
+      ctx.fillStyle = rule;
+      ctx.fillRect(margin, 1080, contentWidth, 1);
+      const quote = T('你不需要被定义，允许自己复杂。');
+      ctx.font = `600 21px ${uiFont}`;
       ctx.fillStyle = ink;
-      ctx.font = `700 22px ${uiFont}`;
-      ctx.fillText('心镜 InnerScope', margin, 1371);
+      ctx.textAlign = 'center';
+      ctx.fillText(quote, width / 2, 1114);
+      ctx.textAlign = 'left';
+      const quoteWidth = ctx.measureText(quote).width;
+      drawCanvasIcon(ctx, 'spark', (width - quoteWidth) / 2 - 28, 1098, 14, palette[3]);
+      drawCanvasIcon(ctx, 'star', (width + quoteWidth) / 2 + 14, 1098, 14, palette[4]);
+      ctx.fillStyle = ink;
+      ctx.font = `700 15px ${uiFont}`;
+      ctx.fillText(T('心镜 InnerScope'), margin, 1140);
       ctx.fillStyle = dim;
-      ctx.font = `400 16px ${uiFont}`;
-      ctx.fillText('答案只留在你这里 / LOCAL ONLY', margin, 1391);
-
+      ctx.font = `500 12px ${uiFont}`;
+      ctx.fillText(T('答案只留在本机 / LOCAL ONLY'), margin, 1157);
       ctx.textAlign = 'right';
-      ctx.fillStyle = dim;
-      ctx.font = `400 16px ${uiFont}`;
-      ctx.fillText('NO RIGHT ANSWERS. TAKE YOUR TIME.', width - margin, 1391);
+      ctx.fillText('NO RIGHT ANSWERS. TAKE YOUR TIME.', width - margin, 1157);
       ctx.textAlign = 'left';
 
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
@@ -1553,8 +1790,8 @@
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      const safeTitle = `${test.title}-${result.displayValue}`.replace(/[\\/:*?"<>|]/g, '-');
-      anchor.download = `心镜-${safeTitle}.png`;
+      const safeTitle = `${T(test.title)}-${T(result.displayValue)}`.replace(/[\\/:*?"<>|]/g, '-');
+      anchor.download = `${T('心镜')}-${safeTitle}.png`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -1574,7 +1811,8 @@
   function renderRecords() {
     updateRecordBadge();
     if (!els.recordsList) return;
-    const records = state.records;
+    // 记录页按测试去重，每份测试只展示最近一次；完整历史在结果页查看。
+    const records = latestPerTest(state.records);
     if (!records.length) {
       els.recordsList.innerHTML = `
         <div class="records-empty">
@@ -1593,9 +1831,12 @@
       const tone = result.tone || test.tone;
       const valueClass = valueSizeClass(result.displayValue);
       return `
-        <a class="record-card tone-${tone}" href="#/result/${record.id}">
+        <a class="record-card tone-${tone}" href="#/records/${record.id}" data-record-open="${record.id}">
           <div class="record-top">
-            <span class="record-code">${escapeHtml(TEST_CODES[test.id] || test.no)}</span>
+            <div class="record-ident">
+              <span class="record-code" data-record-filter="${escapeHtml(test.category)}" title="在测试库中查看「${escapeHtml(test.category)}」">${escapeHtml(TEST_CODES[test.id] || test.no)}</span>
+              <span class="record-title" title="${escapeHtml(test.title)}">${escapeHtml(test.title)}</span>
+            </div>
             <time datetime="${escapeHtml(record.createdAt)}">完成于 ${formatRecordDate(record.createdAt)}</time>
           </div>
           <div class="record-main">
@@ -1606,7 +1847,7 @@
             </div>
           </div>
           <div class="record-foot">
-            <span>重新看看这份结果</span>
+            <span>查看这份结果</span>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow"></use></svg>
           </div>
         </a>`;
@@ -1614,6 +1855,58 @@
     if (els.recordsActions) els.recordsActions.hidden = false;
     if (els.recordsDevice) {
       els.recordsDevice.textContent = state.storageOk ? '仅保存在当前浏览器' : '本地存储不可用，仅本次打开有效';
+    }
+  }
+
+  // 在「我的记录」页内展开某条结果：不切换到独立结果页，顶部导航与标题保持不变。
+  function openRecordDetail(record) {
+    if (!record || !els.recordsDetail || !els.recordsDetailContent) return false;
+    state.activeRecord = record;
+    els.recordsDetailContent.innerHTML = buildResultHtml(record);
+    bindResultActions(els.recordsDetailContent, record);
+    if (els.recordsList) els.recordsList.hidden = true;
+    if (els.recordsActions) els.recordsActions.hidden = true;
+    els.recordsDetail.hidden = false;
+    updateRecordBadge();
+    return true;
+  }
+
+  function closeRecordDetail() {
+    if (!els.recordsDetail) return;
+    els.recordsDetail.hidden = true;
+    if (els.recordsDetailContent) els.recordsDetailContent.innerHTML = '';
+    if (els.recordsList) els.recordsList.hidden = false;
+    state.activeRecord = null;
+    updateRecordBadge();
+    if (state.view === 'records') renderRecords();
+  }
+
+  function deleteRecord(id) {
+    const target = state.records.find((record) => record.id === id);
+    if (!target) return;
+    if (!window.confirm('删除这次记录？删除后无法恢复。')) return;
+
+    state.records = state.records.filter((record) => record.id !== id);
+    persistRecords(state.records);
+    updateRecordBadge();
+    renderTestCards(state.filter);
+
+    if (state.activeRecord && state.activeRecord.id === id) {
+      const next = state.records.find((record) => record.testId === target.testId);
+      showToast('已删除这次记录');
+      window.location.hash = next ? `#/records/${next.id}` : '#/records';
+      return;
+    }
+
+    showToast('已删除这次记录');
+    if (state.view === 'records') {
+      // 详情里删的是同测试的另一条：重绘当前详情，历史列表同步更新。
+      if (els.recordsDetail && !els.recordsDetail.hidden && state.activeRecord) {
+        els.recordsDetailContent.innerHTML = buildResultHtml(state.activeRecord);
+        bindResultActions(els.recordsDetailContent, state.activeRecord);
+      } else if (!els.recordsDetail || els.recordsDetail.hidden) {
+        renderRecords();
+      }
     }
   }
 
@@ -1652,7 +1945,35 @@
   }
 
   function bindEvents() {
+    // 卡片是链接，浏览器拖拽时会生成半透明的原生拖影（文字被放大、看起来重叠）。
+    // 这里只拦截拖拽动作，不影响按住鼠标拖选文字。
+    document.addEventListener('dragstart', (event) => {
+      if (event.target.closest('.test-card, .next-test, .record-card')) {
+        event.preventDefault();
+      }
+    });
+
     document.addEventListener('click', (event) => {
+      const recordCode = event.target.closest('.record-code[data-record-filter]');
+      if (recordCode) {
+        event.preventDefault();
+        event.stopPropagation();
+        filterTests(recordCode.dataset.recordFilter);
+        window.location.hash = '#/discover';
+        return;
+      }
+      if (event.target.closest('[data-back-records]')) {
+        event.preventDefault();
+        window.location.hash = '#/records';
+        return;
+      }
+      // 记录卡片在页内展开：只改 hash，由路由负责展开详情，不切到独立结果页。
+      const recordCard = event.target.closest('.record-card[data-record-open]');
+      if (recordCard) {
+        event.preventDefault();
+        window.location.hash = `#/records/${recordCard.dataset.recordOpen}`;
+        return;
+      }
       if (event.target.closest('a[href^="#/"], .brand')) {
         closeMenu();
       }
@@ -1670,27 +1991,29 @@
       els.testFilters.addEventListener('click', (event) => {
         const button = event.target.closest('.filter');
         if (!button) return;
-        filterTests(button.dataset.filter || '全部');
+        filterTests(button.dataset.filter || '筛查');
       });
     }
 
-    // 卡片右上角的英文简写允许选中/拖动复制：落在它上面的点击不触发卡片跳转
+    // 卡片里可复制的文字：英文简写上的点击不跳转；「最近一次」块只有在选中了文字时才拦截跳转
     if (els.testGrid) {
       els.testGrid.addEventListener('click', (event) => {
-        if (event.target.closest('.test-number')) event.preventDefault();
+        if (event.target.closest('.test-number')) {
+          event.preventDefault();
+          return;
+        }
+        const latest = event.target.closest('.test-latest');
+        if (!latest) return;
+        const selection = window.getSelection();
+        if (selection && selection.toString().trim() && latest.contains(selection.anchorNode)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
       }, true);
     }
 
     if (els.startTest) els.startTest.addEventListener('click', beginRun);
     if (els.prevQuestion) els.prevQuestion.addEventListener('click', previousQuestion);
-
-    const randomTestButton = $('[data-random-test]');
-    if (randomTestButton) {
-      randomTestButton.addEventListener('click', () => {
-        const test = DATA.tests[Math.floor(Math.random() * DATA.tests.length)];
-        window.location.hash = `#/test/${test.id}`;
-      });
-    }
 
     if (els.options) {
       els.options.addEventListener('click', (event) => {
@@ -1838,8 +2161,11 @@
     els.resultContent = $('#result-content');
     els.nextTests = $('#next-tests');
     els.recordsList = $('#records-list');
+    els.recordsDetail = $('#records-detail');
+    els.recordsDetailContent = $('#records-detail-content');
     els.recordsActions = $('#records-actions');
     els.recordsTotal = $('#records-total');
+    els.recordsTotalLabel = $('#records-total-label');
     els.recordsDevice = $('#records-device');
     els.clearRecords = $('#clear-records');
     els.clearDialog = $('#clear-dialog');
@@ -1850,7 +2176,7 @@
   function init() {
     cacheElements();
     state.records = loadRecords();
-    renderTestCards('全部');
+    renderTestCards('筛查');
     updateRecordBadge();
     bindEvents();
     updateHeaderOnScroll();

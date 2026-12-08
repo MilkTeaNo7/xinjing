@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>心镜 InnerScope · 内在观测终端</title>
-  <meta name="description" content="心镜是一个轻量的心理测试网站：人格倾向、大五人格、压力自检、亲密关系、职业兴趣，以及 SCL-90、PHQ-9、PDQ-4+、GAD-7、MDQ、ITQ 临床筛查模块。361 道题，十一份只属于你的解读，所有答案只保存在本地。">
+  <meta name="description" content="心镜是一个轻量的心理测试网站：人格倾向、大五人格、压力自检、亲密关系、职业兴趣，以及 SCL-90、PHQ-9、PDQ-4+、GAD-7、MDQ、ITQ 临床筛查模块。590 道题，二十一份只属于你的解读，所有答案只保存在本地。">
   <meta name="theme-color" content="#191c19">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=20261210f">
 </head>
 <body>
   <div class="page-grain" aria-hidden="true"></div>
@@ -19,10 +19,6 @@
     </symbol>
     <symbol id="icon-arrow-left" viewBox="0 0 24 24">
       <path d="M20 12H5M11 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-    </symbol>
-    <symbol id="icon-lock" viewBox="0 0 24 24">
-      <rect x="5" y="10" width="14" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
-      <path d="M8 10V7.5a4 4 0 018 0V10M12 14v2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
     </symbol>
     <symbol id="icon-clock" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
@@ -110,13 +106,15 @@
         <span class="brand-text">心镜<small>INNER SCOPE / V1.0</small></span>
       </a>
 
-      <span class="header-status"><i class="status-led"></i> 22 MODULES ONLINE</span>
-
       <nav class="primary-nav" id="primary-nav" aria-label="主导航">
         <a class="nav-link" href="#/discover"><span>01</span>测试库</a>
         <a class="nav-link" href="#/records"><span>02</span>我的记录 <b class="record-badge" id="nav-record-count" hidden>0</b></a>
-        <a class="nav-link" href="#/about"><span>03</span>关于心镜</a>
       </nav>
+
+      <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / 语言">
+        <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      </div>
 
       <button class="menu-toggle" id="menu-toggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="primary-nav">
         <span></span><span></span>
@@ -127,31 +125,22 @@
   <main id="main">
     <section class="view view-home" id="view-home" data-view="home">
       <div class="container">
-        <section class="home-hero">
-          <p class="home-eyebrow">[ 心镜 / INNER SCOPE ]</p>
-          <h1 class="home-title">把心里说不清的，<br>画成看得见的<span class="hl hl-mint">形状。</span></h1>
-          <p class="home-lede">不用急着成为谁。花几分钟，回答一些关于自己的问题，看看此刻的你，心里正是什么样的天气。</p>
-          <div class="home-actions">
-            <a class="btn btn-primary" href="#/discover">
-              挑一份测试
-              <svg class="icon icon-sm" viewBox="0 0 24 24"><use href="#icon-arrow"></use></svg>
-            </a>
-            <a class="btn btn-ghost" href="#/records">
-              <svg class="icon icon-sm" viewBox="0 0 24 24"><use href="#icon-list"></use></svg>
-              翻翻记录
-            </a>
+        <section class="home-quote">
+          <div class="quote-stage">
+            <div class="quote-top">
+              <span>[ QUOTE / 001 ]</span>
+              <span class="quote-stamp" aria-hidden="true">NO JUDGEMENT / NO LABELS</span>
+            </div>
+            <blockquote class="quote-statement">
+              <span class="quote-line quote-line-left">把心里说不清的，</span>
+              <span class="quote-line quote-line-right">画成看得见的<span class="hl hl-mint">形状。</span></span>
+            </blockquote>
+            <div class="quote-foot" aria-hidden="true">
+              <span class="quote-foot-line"></span>
+              <span class="quote-foot-dots"><i></i><i></i><i></i></span>
+            </div>
           </div>
-          <button class="home-random" type="button" data-random-test>
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><use href="#icon-dice"></use></svg>
-            不知道选哪个？随机开测
-          </button>
         </section>
-
-        <div class="home-stats">
-          <div><b>22</b><span>份测试</span></div>
-          <div><b>600</b><span>道题</span></div>
-          <div><b>0</b><span>数据上传</span></div>
-        </div>
 
         <section class="home-how">
           <div class="section-rule">
@@ -185,7 +174,6 @@
         </section>
 
         <div class="home-privacy">
-          <svg class="icon" viewBox="0 0 24 24"><use href="#icon-lock"></use></svg>
           <p><strong>你的答案，只属于你。</strong>所有计算都在当前浏览器里完成，不收集、不储存、不上传。</p>
         </div>
       </div>
@@ -201,12 +189,11 @@
             <div class="section-aside">
               <p class="aside-label">// FILTER BY TOPIC</p>
               <div class="filters" id="test-filters" role="group" aria-label="按主题筛选测试">
-                <button class="filter is-active" type="button" data-filter="全部" aria-pressed="true">全部</button>
+                <button class="filter is-active" type="button" data-filter="筛查" aria-pressed="true">筛查</button>
                 <button class="filter" type="button" data-filter="人格" aria-pressed="false">人格</button>
                 <button class="filter" type="button" data-filter="情绪" aria-pressed="false">情绪</button>
                 <button class="filter" type="button" data-filter="关系" aria-pressed="false">关系</button>
                 <button class="filter" type="button" data-filter="职业" aria-pressed="false">职业</button>
-                <button class="filter" type="button" data-filter="筛查" aria-pressed="false">筛查</button>
               </div>
             </div>
           </div>
@@ -214,7 +201,7 @@
           <div class="section-rule">
             <span class="section-code">[ 01 / TEST MODULES ]</span>
             <span class="rule-line"></span>
-            <span class="section-count" id="discover-count">22 ITEMS</span>
+            <span class="section-count" id="discover-count">16 ITEMS</span>
           </div>
 
           <div class="test-grid" id="test-grid"></div>
@@ -245,7 +232,7 @@
               <article>
                 <span>01 / PICK</span>
                 <b>选一份测试</b>
-                <p>从 22 个模块里，挑此刻最想弄明白的主题。</p>
+                <p>从 21 个模块里，挑此刻最想弄明白的主题。</p>
               </article>
               <article>
                 <span>02 / ANSWER</span>
@@ -410,11 +397,11 @@
             <span class="section-count">PRIVATE</span>
           </div>
           <div class="records-head-grid">
-            <h1>那些关于你的<br><span class="hl hl-lilac">切片。</span></h1>
+            <h1>那些关于你的 <span class="hl hl-lilac">切片</span></h1>
             <div class="records-head-aside">
-              <p class="records-lede">每一次测试，都是某个时刻的你。同一份测试只保留最近完成的一次，并标出完成时间。它们保存在这台设备的浏览器里，只属于你。</p>
+              <p class="records-lede">每一次测试，都是某个时刻的你。这里按测试收起，只展示每份测试最近完成的一次；完整历史可以在结果页里逐条查看。它们保存在这台设备的浏览器里，只属于你。</p>
               <div class="records-meta">
-                <span><b id="records-total">0</b> 份记录</span>
+                <span><b id="records-total">0</b> <span id="records-total-label">份记录</span></span>
                 <span class="fact-divider"></span>
                 <span id="records-device">仅保存在当前浏览器</span>
               </div>
@@ -422,6 +409,15 @@
           </div>
         </div>
         <div class="records-list" id="records-list"></div>
+        <div class="records-detail" id="records-detail" hidden>
+          <div class="records-detail-top">
+            <button class="back-link" type="button" data-back-records>
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+              返回记录列表
+            </button>
+          </div>
+          <div id="records-detail-content"></div>
+        </div>
         <div class="records-actions" id="records-actions" hidden>
           <button class="text-danger" type="button" id="clear-records">
             <svg class="icon icon-sm" viewBox="0 0 24 24"><use href="#icon-trash"></use></svg>
@@ -486,9 +482,12 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js"></script>
-  <script src="js/scales.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/data.js?v=20261210f"></script>
+  <script src="js/scales.js?v=20261210f"></script>
+  <script src="js/engine.js?v=20261210f"></script>
+  <script src="js/i18n.en.js?v=20261210f"></script>
+  <script src="js/i18n.fragments.js?v=20261210f"></script>
+  <script src="js/i18n.js?v=20261210f"></script>
+  <script src="js/app.js?v=20261210f"></script>
 </body>
 </html>
