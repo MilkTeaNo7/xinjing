@@ -1,0 +1,4 @@
+.preview/
+.workbuddy/
+*.bak*
+.DS_Store
