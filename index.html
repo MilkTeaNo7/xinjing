@@ -3,16 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>心镜 InnerScope · 内在观测终端</title>
+  <title>心镜 · 内在观测终端</title>
   <meta name="description" content="心镜是一个轻量的心理测算网站：人格倾向、大五人格、压力自检、亲密关系、职业兴趣，以及 SCL-90、PHQ-9、PDQ-4+、GAD-7、MDQ、ITQ 临床筛查模块。590 道题，二十一份只属于你的解读，所有答案只保存在本地。">
   <meta name="theme-color" content="#191c19">
   <meta http-equiv="Cache-Control" content="no-store">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <!-- 首屏先隐藏所有视图，等 JS 按路由选定后再显示，避免刷新时闪出默认页。-->
-  <style>html:not(.app-ready) .view { visibility: hidden; }</style>
+  <!-- 首屏内容默认可见；进场动画只做增强，不再用 visibility 隐藏正文，避免脚本未就绪时整页空白。 -->
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/styles.css?v=20261212a">
+  <link rel="stylesheet" href="css/styles.css?v=20261212k">
 </head>
 <body>
   <div class="page-grain" aria-hidden="true"></div>
@@ -82,8 +81,8 @@
         <section class="home-quote">
           <div class="quote-stage">
             <div class="quote-top">
-              <span>[ QUOTE / 001 ]</span>
-              <span class="quote-stamp" aria-hidden="true">NO JUDGEMENT / NO LABELS</span>
+              <span>[ 摘录 / 001 ]</span>
+              <span class="quote-stamp" aria-hidden="true">不评判 / 不贴标签</span>
             </div>
             <blockquote class="quote-statement">
               <span class="quote-line quote-line-left">别担心，</span>
@@ -113,14 +112,14 @@
                 <button class="filter" type="button" data-filter="关系" aria-pressed="false">关系</button>
                 <button class="filter" type="button" data-filter="职业" aria-pressed="false">职业</button>
               </div>
-              <p class="aside-label">// FILTER BY TOPIC</p>
+              <p class="aside-label">// 按主题筛选</p>
             </div>
           </div>
 
           <div class="section-rule">
-            <span class="section-code">[ 01 / TEST MODULES ]</span>
+            <span class="section-code">[ 01 / 测试模块 ]</span>
             <span class="rule-line"></span>
-            <span class="section-count" id="discover-count">16 ITEMS</span>
+            <span class="section-count" id="discover-count">16 个测试</span>
           </div>
 
           <div class="test-grid" id="test-grid"></div>
@@ -132,9 +131,9 @@
       <div class="container records-container">
         <div class="records-head">
           <div class="section-rule">
-            <span class="section-code">[ LOCAL ARCHIVE ]</span>
+            <span class="section-code">[ 本地存档 ]</span>
             <span class="rule-line"></span>
-            <span class="section-count">PRIVATE</span>
+            <span class="section-count">私密</span>
           </div>
           <div class="records-head-grid">
             <h1 class="records-title-quote title-quote"><span class="quote-line quote-line-left">在时间留下的痕迹里</span><span class="quote-line quote-line-right"><span class="hl hl-mint">认领曾经的自己</span></span></h1>
@@ -181,12 +180,12 @@
               <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
               返回模块列表
             </a>
-            <span class="module-line-right">[ MODULE INITIALIZING ] <i class="status-dot"></i></span>
+            <span class="module-line-right">[ 模块加载中 ] <i class="status-dot"></i></span>
           </div>
 
           <div class="intro-card" id="intro-card">
             <div class="intro-main">
-              <div class="intro-badge"><span id="intro-no">TEST 01</span><i></i><span id="intro-category">人格</span></div>
+              <div class="intro-badge"><span id="intro-no">测试 01</span><i></i><span id="intro-category">人格</span></div>
               <h1 id="intro-title"></h1>
               <p class="intro-heading" id="intro-heading"></p>
               <p class="intro-desc" id="intro-desc"></p>
@@ -194,7 +193,7 @@
               <p class="intro-note" id="intro-note"></p>
             </div>
             <aside class="intro-side">
-              <div class="intro-side-top"><span>[ PRE-FLIGHT CHECK ]</span><span class="intro-side-badge" aria-hidden="true"></span></div>
+              <div class="intro-side-top"><span>[ 预检 ]</span><span class="intro-side-badge" aria-hidden="true"></span></div>
               <h2>
                 <span class="intro-side-icon" id="intro-icon" aria-hidden="true">
                   <svg viewBox="0 0 32 32"><use href="#icon-compass"></use></svg>
@@ -227,7 +226,7 @@
               <span id="runner-test-name"></span>
               <small><b id="question-index">1</b> / <span id="question-total">28</span></small>
             </div>
-            <span class="runner-hint"><i class="status-dot"></i> 作答中 / RECORDING</span>
+            <span class="runner-hint"><i class="status-dot"></i> 作答中</span>
           </div>
 
           <div class="progress-track" aria-hidden="true">
@@ -238,7 +237,7 @@
           <div class="question-card" id="question-card">
             <div class="question-head">
               <span id="question-section">关于能量</span>
-              <span id="question-counter">Q.01</span>
+              <span id="question-counter">第 01 题</span>
             </div>
             <h2 id="question-title"></h2>
             <p id="question-context"></p>
@@ -288,7 +287,7 @@
   <dialog class="modal" id="exit-dialog">
     <form method="dialog" class="modal-inner">
       <span class="modal-mark"><svg viewBox="0 0 32 32"><use href="#icon-compass"></use></svg></span>
-      <span class="modal-code">[ SESSION INTERRUPT ]</span>
+      <span class="modal-code">[ 会话中断 ]</span>
       <h2>要离开这场测试吗？</h2>
       <p>已经选择的答案不会被保存。你可以随时回来，重新开始。</p>
       <div class="modal-actions">
@@ -301,7 +300,7 @@
   <dialog class="modal" id="clear-dialog">
     <form method="dialog" class="modal-inner">
       <span class="modal-mark modal-mark-danger"><svg class="icon" viewBox="0 0 24 24"><use href="#icon-trash"></use></svg></span>
-      <span class="modal-code">[ DELETE LOCAL ARCHIVE ]</span>
+      <span class="modal-code">[ 删除本地存档 ]</span>
       <h2>清空所有记录？</h2>
       <p>这会删除这台设备上的全部测试结果，清空后无法恢复。已经下载的结果卡片不受影响。</p>
       <div class="modal-actions">
@@ -313,12 +312,12 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=20261212a"></script>
-  <script src="js/scales.js?v=20261212a"></script>
-  <script src="js/engine.js?v=20261212a"></script>
-  <script src="js/i18n.en.js?v=20261212a"></script>
-  <script src="js/i18n.fragments.js?v=20261212a"></script>
-  <script src="js/i18n.js?v=20261212a"></script>
-  <script src="js/app.js?v=20261212a"></script>
+  <script src="js/data.js?v=20261212k"></script>
+  <script src="js/scales.js?v=20261212k"></script>
+  <script src="js/engine.js?v=20261212k"></script>
+  <script src="js/i18n.en.js?v=20261212k"></script>
+  <script src="js/i18n.fragments.js?v=20261212k"></script>
+  <script src="js/i18n.js?v=20261212k"></script>
+  <script src="js/app.js?v=20261212k"></script>
 </body>
 </html>

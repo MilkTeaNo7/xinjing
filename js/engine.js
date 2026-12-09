@@ -27,6 +27,22 @@
     return 'mid';
   }
 
+  // 结果标题按严重程度着色：0 平稳、1 轻度、2 中度、3 较重、4 重度。
+  // 量表分级本身就带颜色，这里只做颜色到等级的换算，避免每个量表各写一套阈值。
+  const SEVERITY_BY_COLOR = {
+    '#8be3b0': 0,
+    '#e7d574': 1,
+    '#ffbd7a': 2,
+    '#f0a1a5': 3,
+    '#f07a84': 4
+  };
+
+  function severityOf(color) {
+    return Object.prototype.hasOwnProperty.call(SEVERITY_BY_COLOR, color)
+      ? SEVERITY_BY_COLOR[color]
+      : 0;
+  }
+
   function scoreMbti(answers) {
     const test = D.tests.find((t) => t.id === 'mbti');
     assertAnswers(answers, test.count);
@@ -465,7 +481,9 @@
         }
       ],
       note: '这不是心理诊断。如果你出现持续两周以上的明显低落、严重失眠、惊恐，或伤害自己的念头，请尽快联系专业心理服务。中国大陆可拨打全国统一心理援助热线 12356（以当地开通情况为准），紧急情况请拨打 120 / 110。',
-      bandKey: band.key
+      bandKey: band.key,
+      bandColor: band.color,
+      severity: severityOf(band.color)
     };
   }
 
@@ -702,31 +720,31 @@
 
   const SCL90_BANDS = [
     {
-      key: 'low', min: 90, max: 159,
+      key: 'low', min: 90, max: 159, color: '#8be3b0',
       title: '最近一周，身心整体还算平稳',
       tagline: '没有太多强烈的症状信号，继续保持现在的恢复节奏。',
       description: '你的总症状分处于较低区间，九个因子也没有明显升高。稳定不是理所当然的，它来自睡眠、关系和日常节奏里那些微小的选择。'
     },
     {
-      key: 'mild', min: 160, max: 199,
+      key: 'mild', min: 160, max: 199, color: '#e7d574',
       title: '身体和情绪正在发出一些信号',
       tagline: '这些困扰值得被认真看见，而不是继续用「还好」带过。',
       description: '你的症状负荷已经超过常见的筛查参考线。它还不一定达到「很严重」的程度，但说明最近一段时间，你的身心承受得比恢复得更多。'
     },
     {
-      key: 'moderate', min: 200, max: 249,
+      key: 'moderate', min: 200, max: 249, color: '#ffbd7a',
       title: '症状负荷已经比较明显',
       tagline: '这不是你不够坚强，而是身心已经承受了较多。',
       description: '多个方面的症状可能正在影响你的睡眠、注意力或人际关系。现在需要的不是再咬牙撑一下，而是认真减少一部分输入，并考虑寻求专业支持。'
     },
     {
-      key: 'high', min: 250, max: 299,
+      key: 'high', min: 250, max: 299, color: '#f0a1a5',
       title: '最近的负荷很重，请把自己放回优先位置',
       tagline: '你已经撑了一阵子，允许自己先被照顾。',
       description: '这份自评显示，症状在较多方面同时升高。请把休息、就医或心理咨询当成正经的安排，而不是完成所有事情之后的奖励。'
     },
     {
-      key: 'severe', min: 300, max: 450,
+      key: 'severe', min: 300, max: 450, color: '#f07a84',
       title: '请优先寻求专业支持，不必一个人扛',
       tagline: '现在的信号已经很强，继续硬撑的代价可能更高。',
       description: '你的总症状分处于很高区间，多个因子可能同时明显升高。请尽快联系精神科、心理治疗师或当地心理援助热线；如果出现伤害自己的念头，请立即求助。'
@@ -847,12 +865,13 @@
         desc: factor.desc,
         high: factor.high,
         note: `${factor.desc}${factor.norm ? ` 成人参考均值 ${factor.norm.toFixed(2)}。` : ' 这 7 项通常作为附加条目，不单独计入九个因子。'}`,
-        highlight: mean > 2
+        highlight: mean >= 2
       };
     });
 
     const ranked = [...dimensions].sort((a, b) => b.mean - a.mean || b.sum - a.sum);
-    const elevated = ranked.filter((dimension) => dimension.mean > 2);
+    // SCL-90 的阳性界值是因子均分 ≥ 2，达到界值就要算「已升高」，不能只取 > 2。
+    const elevated = ranked.filter((dimension) => dimension.mean >= 2);
     const top = ranked.slice(0, 3);
     const band = scl90Band(total);
     const screening = total > 160 || positiveCount > 43 || elevated.length > 0;
@@ -867,8 +886,8 @@
 
     const summary = `总分 ${total} / 450，总均分 ${overall.toFixed(2)}；${positiveCount} 个条目被标记为「有症状」。${
       elevated.length
-        ? `相对更突出的是：${elevated.map((dimension) => dimension.short).join('、')}。`
-        : '九个因子的均分都低于 2 分。'
+        ? `达到 2 分阳性界值的是：${elevated.slice(0, 3).map((dimension) => dimension.short).join('、')}${elevated.length > 3 ? ' 等' : ''}。`
+        : '九个因子的均分都没有达到 2 分。'
     }${screening ? ' 按常用筛查参考，这份结果提示你近期可能需要更多支持。' : ' 这不代表可以忽略那些让你不舒服的小信号。'}`;
 
     const signalItems = elevated.length
@@ -902,15 +921,21 @@
       tagline,
       summary,
       chart: {
-        type: 'radar',
-        axes: dimensions.map((dimension) => ({
+        // 症状筛查要直接回答「离 2 分界值有多远」：横向条形、真实刻度、可排序，
+        // 比雷达图更不容易被「都靠近圆心」的面积感稀释。
+        type: 'ranking',
+        min: 1,
+        max: 5,
+        reference: 2,
+        items: ranked.map((dimension) => ({
           key: dimension.key,
-          label: dimension.short,
-          short: dimension.short,
-          pct: dimension.pct,
-          valueText: dimension.valueText
-        })),
-        max: 100
+          // 因子名用完整名称，避免「强迫」「精神症状」这类简称在筛查结果里被误读成更轻的东西。
+          label: dimension.fullName,
+          additional: dimension.key === 'OTH',
+          value: dimension.mean,
+          display: dimension.mean.toFixed(2),
+          over: dimension.mean >= 2
+        }))
       },
       dimensions,
       dimsTitle: '九个因子与附加条目',
@@ -952,6 +977,8 @@
       ],
       note: `${safety ? '你在第 15 题「想结束自己的生命」上报告了「很轻」及以上的困扰。如果此刻有伤害自己的念头，请先联系一个可信任的人，或拨打 12356 / 120 / 110。' : ''}${test.note} 中国大陆可拨打全国统一心理援助热线 12356（以当地开通情况为准），紧急情况请拨打 120 / 110。`,
       bandKey: band.key,
+      bandColor: band.color,
+      severity: severityOf(band.color),
       screening,
       safety,
       topFactors: elevated.map((dimension) => dimension.key)
@@ -1075,6 +1102,8 @@
       ],
       note: `${safety ? '你在 PHQ-9 第 9 题上报告了自伤或死亡相关的念头。请立即联系可信任的人，或拨打 12356 / 120 / 110；不要独自处理。' : ''}${test.note} 中国大陆可拨打全国统一心理援助热线 12356（以当地开通情况为准），紧急情况请拨打 120 / 110。`,
       bandKey: band.key,
+      bandColor: band.color,
+      severity: severityOf(band.color),
       safety
     };
   }
@@ -1208,6 +1237,7 @@
       ],
       note: `${safety ? '你在 PDQ-4+ 第 45 题上报告了曾经伤害自己或自杀的经历。如果最近仍有这样的念头，请立即联系可信任的人，或拨打 12356 / 120 / 110。' : ''}${test.note} 中国大陆可拨打全国统一心理援助热线 12356（以当地开通情况为准），紧急情况请拨打 120 / 110。`,
       flaggedCount: flagged.length,
+      severity: flagged.length === 0 ? 0 : flagged.length <= 2 ? 1 : flagged.length <= 4 ? 2 : 4,
       safety
     };
   }
@@ -1304,6 +1334,8 @@
       ],
       note: `${test.note} 中国大陆可拨打全国统一心理援助热线 12356（以当地开通情况为准），紧急情况请拨打 120 / 110。`,
       bandKey: band.key,
+      bandColor: band.color,
+      severity: severityOf(band.color),
       cutoff: total >= 10
     };
   }
@@ -1421,6 +1453,8 @@
       symptomCount,
       sameEpisode,
       functionalImpact,
+      // 筛查阳性不是「严重度分级」，用偏重的珊瑚色提醒，而不是直接标成最重。
+      severity: positive ? 3 : 0,
       screening: positive
     };
   }
@@ -1567,6 +1601,7 @@
       status,
       clusters,
       impairment,
+      severity: status === 'cptsd' ? 4 : status === 'ptsd' ? 3 : status === 'partial' ? 1 : 0,
       screening: ptsd || cptsd
     };
   }
@@ -1826,6 +1861,8 @@
       ],
       note: `${safety ? `${spec.safety.text} ` : ''}${test.note} 中国大陆可拨打全国统一心理援助热线 12356（以当地开通情况为准），紧急情况请拨打 120 / 110。`,
       bandKey: band.key,
+      bandColor: band.color,
+      severity: severityOf(band.color),
       screening: band.level !== 'low',
       safety,
       topDimensions: ranked.slice(0, 3).map((dimension) => dimension.key)

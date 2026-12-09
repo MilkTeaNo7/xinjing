@@ -6,6 +6,52 @@
   const ENGINE = window.PsyEngine;
   const T = (value) => (window.I18N ? window.I18N.t(value) : value);
   const isEnglish = () => Boolean(window.I18N && window.I18N.lang === 'en');
+  // 界面固定文案按当前语言取一份，避免中文状态下夹着装饰性英文。
+  const uiCopy = (zh, en) => (isEnglish() ? en : zh);
+  // 结果块的小标题沿用英文数据键；中文状态只换成对应中文，不把英文漏到正文里。
+  const EYEBROW_ZH = {
+    PORTRAIT: '画像',
+    STRENGTHS: '优势',
+    'BLIND SPOTS': '盲点',
+    'A SMALL REMINDER': '一个小提醒',
+    'WATCH OUT': '留意',
+    'TRY THIS': '可以试试',
+    'YOUR MIX': '你的组合',
+    DIRECTIONS: '方向',
+    ENVIRONMENT: '环境',
+    'NEXT STEP': '下一步',
+    'WHAT THIS SCORE MEANS': '分数含义',
+    SIGNALS: '值得注意的信号',
+    'SMALL STEPS': '小步行动',
+    PATTERNS: '模式',
+    'A NOTE ON ANXIETY': '关于焦虑',
+    'HOW MDQ IS SCORED': 'MDQ 如何计分',
+    'SENSITIVITY & SPECIFICITY': '敏感性与特异性',
+    SYMPTOMS: '症状',
+    'NOT A CUTOFF SCORE': '不是截断分',
+    'SYMPTOM CLUSTERS': '症状群',
+    'ABOUT THESE QUESTIONS': '关于这些问题',
+    'YOU NEED': '你需要',
+    'ABOUT BDI-II': '关于 BDI-II',
+    'ABOUT CES-D': '关于 CES-D',
+    'ABOUT DASS-21': '关于 DASS-21',
+    'ABOUT HAMD-17': '关于 HAMD-17',
+    'ABOUT BAI': '关于 BAI',
+    'STATE VS TRAIT': '状态与特质',
+    'ABOUT PANIC': '关于惊恐',
+    'ABOUT LSAS': '关于 LSAS',
+    'ABOUT OCI-R': '关于 OCI-R',
+    'ABOUT PSWQ': '关于 PSWQ'
+  };
+
+  function eyebrowFor(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    if (isEnglish()) return raw;
+    if (/[\u4e00-\u9fa5]/.test(raw)) return raw;
+    return EYEBROW_ZH[raw.toUpperCase()] || '';
+  }
+
   if (!DATA || !ENGINE) {
     document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif">页面资源加载失败，请刷新重试。</p>';
     return;
@@ -158,6 +204,21 @@
     return true;
   }
 
+  // 旧记录里存的是当时算出的 chart（例如 SCL-90 的雷达图）。
+// 升级后只换渲染方式不够，必须用原答案重新计分，旧记录才会真正变成新的条形对比图。
+  function upgradeRecord(record) {
+    if (!isCompleteRecord(record)) return record;
+    if (record.testId === 'scl90') {
+      const chart = record.result && record.result.chart;
+      if (!chart || chart.type !== 'ranking') {
+        try {
+          return { ...record, result: ENGINE.scoreTest('scl90', record.answers) };
+        } catch (error) { /* 旧答案损坏时保留原记录，避免整页加载失败 */ }
+      }
+    }
+    return record;
+  }
+
   function loadRecords() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -165,14 +226,31 @@
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed
+      const records = parsed
         .filter(isCompleteRecord)
+        .map(upgradeRecord)
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
         .slice(0, MAX_RECORDS);
+      // 把升级后的结果写回本地，之后刷新或再次打开都不必重复计算。
+      if (records.length) persistRecords(records);
+      return records;
     } catch (error) {
       state.storageOk = false;
       return [];
     }
+  }
+
+  // 有些记录可能来自异步同步、旧标签页或 URL 直达，未必经过 loadRecords。
+  // 打开详情前再兜底升级一次，保证同一份 SCL-90 不会一条是雷达图、一条是条形图。
+  function upgradeRecordInState(record) {
+    const upgraded = upgradeRecord(record);
+    if (upgraded !== record) {
+      const index = state.records.findIndex((item) => item.id === record.id);
+      if (index >= 0) state.records[index] = upgraded;
+      persistRecords(state.records);
+      if (typeof pushRecordToServer === 'function') pushRecordToServer(upgraded);
+    }
+    return upgraded;
   }
 
   function persistRecords(records) {
@@ -244,7 +322,7 @@
 
   function mergeRecords(serverRecords, localRecords) {
     const byId = new Map();
-    serverRecords.concat(localRecords).forEach((record) => {
+    serverRecords.concat(localRecords).map(upgradeRecord).forEach((record) => {
       if (!isCompleteRecord(record)) return;
       byId.set(record.id, record);
     });
@@ -453,7 +531,7 @@
     els.testGrid.classList.toggle('is-filtered', activeFilter !== '全部');
     els.testGrid.dataset.count = String(tests.length);
     if (els.discoverCount) {
-      els.discoverCount.textContent = `${String(tests.length).padStart(2, '0')} ITEMS`;
+      els.discoverCount.textContent = `${String(tests.length).padStart(2, '0')} ${uiCopy('个测试', 'ITEMS')}`;
     }
     els.testGrid.innerHTML = tests.map((test) => {
       const classes = ['test-card', `tone-${test.tone}`];
@@ -487,7 +565,7 @@
           </div>
           <div class="test-card-foot">
             <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-list"></use></svg>${test.count} 题</span>
-            <span class="test-arrow" aria-hidden="true">OPEN <svg class="icon" viewBox="0 0 24 24"><use href="#icon-arrow"></use></svg></span>
+            <span class="test-arrow" aria-hidden="true">${uiCopy('打开', 'OPEN')} <svg class="icon" viewBox="0 0 24 24"><use href="#icon-arrow"></use></svg></span>
           </div>
         </a>`;
     }).join('');
@@ -764,7 +842,7 @@
 
     els.questionIndex.textContent = String(state.index + 1);
     els.questionSection.textContent = sectionLabelFor(test, question);
-    els.questionCounter.textContent = `Q.${pad(state.index + 1)}`;
+    els.questionCounter.textContent = uiCopy(`第 ${pad(state.index + 1)} 题`, `Q.${pad(state.index + 1)}`);
     els.questionTitle.textContent = question.q || question.text;
 
     const context = question.context || contextFor(test);
@@ -963,7 +1041,7 @@
   };
 
   // 浏览器标签页标题无法走 DOM 翻译（内容是多段拼装），这里直接按语言生成。
-  const APP_NAME = () => (isEnglish() ? 'InnerScope' : '心镜 InnerScope');
+  const APP_NAME = () => (isEnglish() ? 'InnerScope' : '心镜');
   const CHROME_NAME = () => (isEnglish() ? 'InnerScope' : '心镜');
   function setDocumentTitle(parts) {
     document.title = parts.filter(Boolean).join(' · ');
@@ -981,7 +1059,7 @@
     updateRecordBadge();
     document.title = isEnglish()
       ? 'InnerScope · See yourself, a little at a time'
-      : '心镜 InnerScope · 看见自己，一次一点';
+      : '心镜 · 看见自己，一次一点';
     window.scrollTo(0, 0);
   }
 
@@ -1010,7 +1088,7 @@
     state.activeRecord = null;
     state.recordsDetailMode = null;
     window.scrollTo(0, 0);
-    document.title = isEnglish() ? 'My records · InnerScope' : '我的记录 · 心镜 InnerScope';
+    document.title = isEnglish() ? 'My records · InnerScope' : '我的记录 · 心镜';
   }
 
   function handleRoute() {
@@ -1060,12 +1138,44 @@
     const axes = chart.axes || [];
     const count = axes.length;
     if (!count) return '';
-    const width = 440;
-    const height = 380;
-    const cx = 220;
-    const cy = 184;
-    const radius = 112;
+
+    const width = 480;
+    const height = 432;
+    const cx = 240;
+    const cy = 206;
+    const radius = 118;
     const color = chartColorFor(tone);
+    const overColor = '#e8b878';
+    const min = Number(chart.min);
+    const max = Number(chart.max);
+    const hasScale = Number.isFinite(min) && Number.isFinite(max) && max > min;
+    const clamp = (value) => Math.max(0, Math.min(1, value));
+    const valueOf = (axis) => {
+      if (typeof axis.value === 'number') return axis.value;
+      if (typeof axis.mean === 'number') return axis.mean;
+      return null;
+    };
+    const scaleFor = (axis) => {
+      const value = valueOf(axis);
+      if (hasScale && Number.isFinite(value)) return clamp((value - min) / (max - min));
+      return clamp((Number(axis.pct) || 0) / 100);
+    };
+    const referenceValue = chart.reference && Number.isFinite(Number(chart.reference.value))
+      ? Number(chart.reference.value)
+      : null;
+    const referenceScale = referenceValue !== null && hasScale
+      ? clamp((referenceValue - min) / (max - min))
+      : chart.reference && Number.isFinite(Number(chart.reference.pct))
+        ? clamp(Number(chart.reference.pct) / 100)
+        : null;
+    const hasReference = referenceScale !== null;
+    const isOver = (axis) => {
+      if (!hasReference) return false;
+      const value = valueOf(axis);
+      if (referenceValue !== null && Number.isFinite(value)) return value >= referenceValue;
+      return scaleFor(axis) >= referenceScale - 0.0001;
+    };
+
     const angleAt = (index) => -Math.PI / 2 + (index * Math.PI * 2) / count;
     const pointAt = (index, scale) => {
       const angle = angleAt(index);
@@ -1078,24 +1188,70 @@
       const point = pointAt(index, scale);
       return `${point.x.toFixed(1)},${point.y.toFixed(1)}`;
     }).join(' ');
+    const polygonPath = (scale) => axes.map((axis, index) => {
+      const point = pointAt(index, scale);
+      return `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`;
+    }).join(' ') + ' Z';
+
+    const ringValues = [];
+    [0.25, 0.5, 0.75, 1].forEach((level) => {
+      const isReferenceRing = hasReference && Math.abs(level - referenceScale) < 0.0001;
+      if (isReferenceRing) return;
+      const ringValue = hasScale ? min + (max - min) * level : null;
+      ringValues.push({ level, label: ringValue === null ? null : ringValue.toFixed(2) });
+    });
+
+    // 参考线之外的区域铺一层极淡的暖色，先让「超过界值」在视觉上有独立的领地。
+    const riskBand = hasReference && referenceScale < 1
+      ? `<path class="radar-risk" d="${polygonPath(1)} ${polygonPath(referenceScale)}" fill="rgba(232,184,120,0.045)" fill-rule="evenodd" />`
+      : '';
 
     let grid = '';
-    [0.25, 0.5, 0.75, 1].forEach((level) => {
-      grid += `<polygon class="radar-ring" points="${pointsString(level)}" fill="none" stroke="rgba(236,234,223,0.14)" stroke-width="${level === 1 ? 1 : 0.8}" stroke-dasharray="${level === 1 ? '0' : '3 4'}" />`;
+    ringValues.forEach((ring) => {
+      grid += `<polygon class="radar-ring" points="${pointsString(ring.level)}" fill="none" stroke="rgba(236,234,223,${ring.level === 1 ? 0.18 : 0.12})" stroke-width="${ring.level === 1 ? 1 : 0.8}" stroke-dasharray="${ring.level === 1 ? '0' : '3 4'}" />`;
+      if (ring.label) {
+        const y = cy - radius * ring.level;
+        grid += `<text x="${(cx + 7).toFixed(1)}" y="${(y + 3).toFixed(1)}" class="radar-tick">${ring.label}</text>`;
+      }
     });
+    if (hasScale) {
+      grid += `<text x="${(cx + 7).toFixed(1)}" y="${(cy + 3).toFixed(1)}" class="radar-tick">${min.toFixed(2)}</text>`;
+    }
     axes.forEach((axis, index) => {
       const end = pointAt(index, 1);
       grid += `<line x1="${cx}" y1="${cy}" x2="${end.x.toFixed(1)}" y2="${end.y.toFixed(1)}" stroke="rgba(236,234,223,0.1)" stroke-width="0.8" />`;
     });
 
     const dataPoints = axes.map((axis, index) => {
-      const scale = Math.max(0, Math.min(100, Number(axis.pct) || 0)) / 100;
-      const point = pointAt(index, scale);
-      return { ...point, value: axis.pct };
+      const point = pointAt(index, scaleFor(axis));
+      return { ...point, over: isOver(axis) };
     });
     const dataPolygon = dataPoints.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
 
-    const labelRadius = radius + 38;
+    // 参考环：SCL-90 的 2 分阳性界值。它不是普通网格，必须一眼能看见。
+    const referenceRing = hasReference
+      ? `<polygon class="radar-reference" points="${pointsString(referenceScale)}" fill="none" stroke="rgba(232,184,120,0.9)" stroke-width="1.6" stroke-dasharray="6 4" />`
+      : '';
+
+    // 相邻两个因子都过线时，把两顶点之间的一段也画成橙色，整圈过线时会连成完整的橙色轮廓。
+    const overSegments = axes.map((axis, index) => {
+      const nextIndex = (index + 1) % count;
+      if (!isOver(axis) || !isOver(axes[nextIndex])) return '';
+      const a = dataPoints[index];
+      const b = dataPoints[nextIndex];
+      return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${overColor}" stroke-width="2.4" stroke-linecap="round" />`;
+    }).join('');
+
+    // 过线因子从参考环向外长出一截橙色射线；即使只高出 0.01，也有明确的「越界」方向。
+    const overSpokes = axes.map((axis, index) => {
+      if (!isOver(axis) || !hasReference) return '';
+      const outer = dataPoints[index];
+      const inner = pointAt(index, referenceScale);
+      if (Math.hypot(outer.x - inner.x, outer.y - inner.y) < 1) return '';
+      return `<line x1="${inner.x.toFixed(1)}" y1="${inner.y.toFixed(1)}" x2="${outer.x.toFixed(1)}" y2="${outer.y.toFixed(1)}" stroke="${overColor}" stroke-width="2.6" stroke-linecap="round" />`;
+    }).join('');
+
+    const labelRadius = radius + 42;
     const labels = axes.map((axis, index) => {
       const angle = angleAt(index);
       const x = cx + Math.cos(angle) * labelRadius;
@@ -1103,29 +1259,110 @@
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
       const anchor = Math.abs(cos) < 0.22 ? 'middle' : cos > 0 ? 'start' : 'end';
-      if (sin < -0.65) y -= 8;
-      if (sin > 0.65) y += 12;
+      if (sin < -0.65) y -= 16;
+      if (sin > 0.65) y += 6;
       const valueText = axis.valueText !== undefined ? axis.valueText : `${Math.round(axis.pct)}%`;
+      const overClass = isOver(axis) ? ' is-over' : '';
       return `
-        <text x="${x.toFixed(1)}" y="${(y + 2).toFixed(1)}" text-anchor="${anchor}" class="radar-label">
+        <text x="${x.toFixed(1)}" y="${(y + 2).toFixed(1)}" text-anchor="${anchor}" class="radar-label${overClass}">
           <tspan x="${x.toFixed(1)}">${escapeHtml(axis.label)}</tspan>
-          <tspan x="${x.toFixed(1)}" dy="13" class="radar-pct">${escapeHtml(valueText)}</tspan>
+          <tspan x="${x.toFixed(1)}" dy="23" class="radar-pct${overClass}">${escapeHtml(valueText)}</tspan>
         </text>`;
     }).join('');
 
-    const dots = dataPoints.map((point) => `<rect x="${(point.x - 2.5).toFixed(1)}" y="${(point.y - 2.5).toFixed(1)}" width="5" height="5" fill="${color}" stroke="#191c19" stroke-width="1" />`).join('');
+    const dots = dataPoints.map((point) => point.over
+      ? `<rect x="${(point.x - 3).toFixed(1)}" y="${(point.y - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${point.x.toFixed(1)} ${point.y.toFixed(1)})" fill="${overColor}" stroke="#191c19" stroke-width="1.2" />`
+      : `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="2.8" fill="${color}" stroke="#191c19" stroke-width="1" />`).join('');
+
+    const overCount = axes.filter(isOver).length;
+    const peak = axes.reduce((best, axis) => (valueOf(axis) > valueOf(best) ? axis : best), axes[0]);
+    const topSummary = hasReference
+      ? `<div class="radar-glance">
+          <span class="radar-glance-count${overCount ? ' is-over' : ''}"><b>${overCount} / ${count}</b> ${escapeHtml(T('项达到 2.00 参考线'))}</span>
+          <span class="radar-glance-peak">${escapeHtml(T('最高'))} <b>${escapeHtml(peak.label)}</b> ${escapeHtml(peak.valueText !== undefined ? peak.valueText : '')}</span>
+        </div>`
+      : '';
+    const scaleText = hasScale ? T(`评分范围：${min.toFixed(2)} – ${max.toFixed(2)}`) : '';
+    const legend = hasReference
+      ? `<div class="radar-legend-row">
+          <span><i class="radar-swatch" style="background:${overColor}"></i>${escapeHtml(T('达到或超过参考线'))}</span>
+          <span><i class="radar-swatch" style="background:${color}"></i>${escapeHtml(T('低于参考线'))}</span>
+          <span><i class="radar-dash"></i>${escapeHtml(T('2.00 阳性界值'))}</span>
+        </div>`
+      : '';
 
     return `
-      <div class="chart-wrap">
+      <div class="chart-wrap radar-chart-wrap">
+        ${topSummary}
+        ${scaleText ? `<p class="radar-scale">${escapeHtml(scaleText)}</p>` : ''}
         <svg class="chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(ariaLabel)}">
-          <line x1="${cx - radius}" y1="${cy}" x2="${cx + radius}" y2="${cy}" stroke="rgba(236,234,223,0.09)" stroke-width="0.8" />
-          <line x1="${cx}" y1="${cy - radius}" x2="${cx}" y2="${cy + radius}" stroke="rgba(236,234,223,0.09)" stroke-width="0.8" />
+          ${riskBand}
+          <line x1="${cx - radius}" y1="${cy}" x2="${cx + radius}" y2="${cy}" stroke="rgba(236,234,223,0.08)" stroke-width="0.8" />
+          <line x1="${cx}" y1="${cy - radius}" x2="${cx}" y2="${cy + radius}" stroke="rgba(236,234,223,0.08)" stroke-width="0.8" />
           ${grid}
-          <polygon points="${dataPolygon}" fill="${color}" fill-opacity="0.1" stroke="${color}" stroke-width="2" stroke-linejoin="round" />
+          ${referenceRing}
+          <polygon points="${dataPolygon}" fill="${color}" fill-opacity="0.1" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" />
+          ${overSegments}
+          ${overSpokes}
           ${dots}
           <circle cx="${cx}" cy="${cy}" r="2.5" fill="${color}" />
           ${labels}
         </svg>
+        ${legend}
+        ${hasReference ? `<p class="chart-note">${escapeHtml(T(chart.reference.note || '刻度为每项 1–5 分的均分；橙色因子已达到或超过 2.00 阳性界值。'))}</p>` : ''}
+      </div>`;
+  }
+
+  // 横向条形对比：真实刻度 + 2 分参考线，比雷达图更能看出「离界值有多远」。
+  function rankingChartHtml(chart, tone, ariaLabel) {
+    const items = chart.items || [];
+    if (!items.length) return '';
+    const min = Number(chart.min) || 0;
+    const max = Number(chart.max) || 5;
+    const span = max - min || 1;
+    const ref = Number(chart.reference);
+    const toPct = (value) => {
+      const ratio = (Number(value) - min) / span;
+      return (Math.max(0, Math.min(1, ratio)) * 100).toFixed(1);
+    };
+    const baseColor = chartColorFor(tone);
+    const overColor = '#e8b878';
+    const ticks = [];
+    const step = span / 4;
+    for (let i = 0; i <= 4; i += 1) ticks.push((min + step * i).toFixed(2));
+    const refLeft = Number.isFinite(ref) ? toPct(ref) : null;
+    const refRatio = Number.isFinite(ref) ? Math.max(0, Math.min(1, (ref - min) / span)) : null;
+
+    const rows = items.map((item) => {
+      const over = item.over === true;
+      const label = item.additional ? `${item.label}${T('（附加项目）')}` : item.label;
+      return `
+        <div class="rank-row">
+          <span class="rank-name">${escapeHtml(label)}</span>
+          <span class="rank-track">
+            <span class="rank-fill" style="width:${toPct(item.value)}%;background:${over ? overColor : baseColor}"></span>
+          </span>
+          <span class="rank-value${over ? ' is-over' : ''}">${escapeHtml(item.display)}</span>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="rank-chart" role="img" aria-label="${escapeHtml(ariaLabel)}">
+        <p class="rank-meta">${escapeHtml(T(`评分范围：${min.toFixed(2)} – ${max.toFixed(2)}`))}</p>
+        <div class="rank-body${refRatio !== null ? ' has-ref' : ''}"${refRatio !== null ? ` style="--ref-ratio:${refRatio.toFixed(4)}"` : ''}>
+          ${refRatio !== null ? `<span class="rank-ref-tag">${escapeHtml(T(`${ref.toFixed(2)} 参考线`))}</span>` : ''}
+          ${rows}
+        </div>
+        <div class="rank-axis">
+          <span></span>
+          <span class="rank-ticks">${ticks.map((tick, index) => `<span style="left:${index * 25}%">${tick}</span>`).join('')}</span>
+          <span></span>
+        </div>
+        <div class="rank-legend">
+          <span><i class="rank-swatch" style="background:${overColor}"></i>${escapeHtml(T('达到或超过参考线'))}</span>
+          <span><i class="rank-swatch" style="background:${baseColor}"></i>${escapeHtml(T('低于参考线'))}</span>
+          ${refLeft !== null ? `<span><i class="rank-dash"></i>${escapeHtml(T(`${ref.toFixed(2)} 参考线`))}</span>` : ''}
+        </div>
       </div>`;
   }
 
@@ -1241,6 +1478,7 @@
     const chart = result.chart;
     if (!chart) return '';
     if (chart.type === 'paired') return pairedChartHtml(result.dimensions);
+    if (chart.type === 'ranking') return rankingChartHtml(chart, result.tone, chartAria(test, result));
     if (chart.type === 'radar') {
       return radarChartSvg(chart, result.tone, chartAria(test, result));
     }
@@ -1249,50 +1487,9 @@
     return '';
   }
 
-  function renderDimensions(result, test) {
-    if (!result.dimensions || test.id === 'mbti') return '';
-    const max = Math.max(...result.dimensions.map((dimension) => dimension.pct || 0));
-    const topTypes = result.topTypes || [];
-    // 条目多的量表（如 PSWQ 16 项）只列出重点，避免整列过长：
-    // 有高亮项时取高亮，否则按分数取前 3 项。
-    let list = result.dimensions;
-    if (result.dimsOnlyFlagged) {
-      // 筛查类结果只列明显异常的条目；没有异常时给一句人话，不再逐条铺开。
-      const flagged = list.filter((dimension) => dimension.highlight === true);
-      if (!flagged.length) {
-        return '<div class="dimension-list"><div class="dimension-row"><span>这次没有明显偏高的条目。</span></div></div>';
-      }
-      list = flagged;
-    } else if (list.length > 8) {
-      const highlighted = list.filter((dimension) => dimension.highlight);
-      list = highlighted.length
-        ? highlighted
-        : [...list].sort((a, b) => (b.pct || 0) - (a.pct || 0)).slice(0, 3);
-    }
-    return `<div class="dimension-list">${list.map((dimension) => {
-      const highlight = dimension.highlight !== undefined
-        ? dimension.highlight
-        : test.id === 'career'
-          ? topTypes.includes(dimension.key)
-          : test.id === 'bigfive' && dimension.pct === max;
-      let note = dimension.note || '';
-      if (test.id === 'bigfive') note = dimension.desc || '';
-      if (test.id === 'career') note = dimension.desc || '';
-      // 通用程度套话不占一列：条目列表只列名称与分数，两列排布。
-      const genericNote = /^\s*(?:这一项(?:比较明显|有一些表现|偶尔出现|几乎没有出现|出现的天数较多|在一半以上的天数里出现|没有报告)|过去两周几乎没有出现|在这一项上报告了相关表现)。?\s*$/;
-      if (genericNote.test(note) || /^出现这类念头时/.test(note)) note = '';
-      const label = dimension.labelText
-        || `${dimension.name}${dimension.pct !== undefined ? ` ${dimension.pct}%` : ''}`;
-      return `
-        <div class="dimension-row${highlight ? ' is-highlight' : ''}${note ? ' has-note' : ''}">
-          <span>${escapeHtml(label)}</span>
-          ${note ? `<p>${escapeHtml(note)}</p>` : ''}
-        </div>`;
-    }).join('')}</div>`;
-  }
-
   function renderBlock(block, index) {
-    const eyebrow = block.eyebrow ? `<p class="block-eyebrow">${escapeHtml(block.eyebrow)}</p>` : '';
+    const eyebrowText = eyebrowFor(block.eyebrow);
+    const eyebrow = eyebrowText ? `<p class="block-eyebrow">${escapeHtml(eyebrowText)}</p>` : '';
     const title = block.title ? `<h2>${escapeHtml(block.title)}</h2>` : '';
     const intro = block.intro ? `<p class="block-intro">${escapeHtml(block.intro)}</p>` : '';
     const type = block.type;
@@ -1439,7 +1636,7 @@
       <section class="result-history tone-${tone}">
         <div class="history-head">
           <div>
-            <p class="panel-eyebrow">LOCAL HISTORY / 历史记录</p>
+            <p class="panel-eyebrow">${uiCopy('历史记录', 'LOCAL HISTORY / HISTORY')}</p>
             <h2>这份测试做过 ${items.length} 次</h2>
           </div>
           <p class="history-note">点开任意一次查看当时的结果；删除只影响这一条。</p>
@@ -1465,21 +1662,26 @@
     const noteText = result.note || test.note;
     const noteBarHtml = noteText ? `<p class="result-note-bar">${escapeHtml(noteText)}</p>` : '';
     const isPairedChart = result.chart && result.chart.type === 'paired';
-    const chips = [test.category, `${test.count} 道题`];
+    // 测试名称作为小字标签，只保留测试内容本身，去掉「· 近两周」这类时间后缀。
+    const testName = T(String(result.label || test.title).split(' · ')[0]);
+    // 临床量表按结果严重程度着色（0 平稳 → 4 重度）；人格、关系类结果没有轻重之分，保持正文色。
+    const severity = Number.isInteger(result.severity) && result.severity >= 0 && result.severity <= 4
+      ? ` sev-${result.severity}`
+      : '';
 
     return `
       <div class="result-report tone-${tone}">
         <div class="report-system-line">
-          <span>[ OUTPUT / READY ]</span>
-          <span>LOCAL ARCHIVE <i class="status-led status-led--mint"></i></span>
+          <span>[ ${uiCopy('结果 / 已就绪', 'OUTPUT / READY')} ]</span>
+          <span>${uiCopy('本地存档', 'LOCAL ARCHIVE')} <i class="status-led status-led--mint"></i></span>
         </div>
 
         <section class="result-hero tone-${tone}">
           <div class="result-hero-copy">
-            <p class="result-eyebrow">${escapeHtml(T(result.label))} · ${formatDate(record.createdAt)}</p>
-            <h1 class="result-headline" tabindex="-1">${escapeHtml(result.headline)}</h1>
+            <p class="result-test-name">${escapeHtml(testName)}</p>
+            <h1 class="result-headline${severity}" tabindex="-1">${escapeHtml(result.headline)}</h1>
             <p class="result-tagline">${escapeHtml(result.tagline)}</p>
-            <div class="result-chips">${chips.map((chip) => `<span>${escapeHtml(chip)}</span>`).join('')}</div>
+            <time class="result-date" datetime="${escapeHtml(record.createdAt)}">${escapeHtml(formatDate(record.createdAt))}</time>
           </div>
           <div class="result-art" aria-hidden="true">
             <span class="result-art-ring"></span>
@@ -1511,19 +1713,18 @@
 
         <div class="result-analysis">
           <section class="panel result-chart-card">
-            <p class="panel-eyebrow">YOUR PATTERN / 数据拓印</p>
+            <p class="panel-eyebrow">${uiCopy('数据拓印', 'YOUR PATTERN / DATA IMPRINT')}</p>
             <h2>${escapeHtml(result.dimsTitle)}</h2>
             ${isPairedChart ? noteBarHtml : ''}
             ${renderChart(result, test)}
             ${isPairedChart ? '' : noteBarHtml}
-            ${renderDimensions(result, test)}
           </section>
           <aside class="panel result-summary-card">
-            <p class="panel-eyebrow">IN SHORT / 摘要</p>
+            <p class="panel-eyebrow">${uiCopy('摘要', 'IN SHORT / SUMMARY')}</p>
             <h2>这份结果想告诉你</h2>
             <p>${escapeHtml(result.summary)}</p>
             <p class="summary-quote">${escapeHtml(summaryQuoteFor(test.id))}</p>
-            ${firstStep ? `<div class="summary-step"><span>现在就可以 / NEXT ACTION</span><p>${escapeHtml(firstStep)}</p></div>` : ''}
+            ${firstStep ? `<div class="summary-step"><span>${uiCopy('现在就可以', 'DO IT NOW / NEXT ACTION')}</span><p>${escapeHtml(firstStep)}</p></div>` : ''}
           </aside>
         </div>
 
@@ -1557,24 +1758,10 @@
     }
   }
 
-  // 标题列宽度按整份列表里最宽的标签取值：各行说明左缘对齐，又不白占宽度。
-  function syncDimensionLabelColumns(root) {
-    if (!root) return;
-    root.querySelectorAll('.dimension-list').forEach((list) => {
-      let width = 0;
-      list.querySelectorAll('.dimension-row.has-note > span').forEach((span) => {
-        const range = document.createRange();
-        range.selectNodeContents(span);
-        width = Math.max(width, Math.ceil(range.getBoundingClientRect().width));
-      });
-      if (width) list.style.setProperty('--label-col', `${width}px`);
-    });
-  }
-
   function renderResult(record) {
+    record = upgradeRecordInState(record);
     const test = testById(record.testId);
     els.resultContent.innerHTML = buildResultHtml(record);
-    syncDimensionLabelColumns(els.resultContent);
 
     const savedNote = $('.saved-note');
     if (savedNote) {
@@ -1898,7 +2085,7 @@
       ctx.fillText(T('心镜'), margin + 62, 91);
       ctx.fillStyle = dim;
       ctx.font = `600 13px ${uiFont}`;
-      ctx.fillText('INNER SCOPE / RESULT REPORT', margin + 63, 111);
+      ctx.fillText(uiCopy('心镜 / 结果报告', 'INNER SCOPE / RESULT REPORT'), margin + 63, 111);
       ctx.textAlign = 'right';
       ctx.fillStyle = muted;
       ctx.font = `600 18px ${uiFont}`;
@@ -2005,9 +2192,9 @@
       ctx.fillText(T('心镜 InnerScope'), margin, 1140);
       ctx.fillStyle = dim;
       ctx.font = `500 12px ${uiFont}`;
-      ctx.fillText(T('答案只留在本机 / LOCAL ONLY'), margin, 1157);
+      ctx.fillText(uiCopy('答案只留在本机', 'ANSWERS STAY ON THIS DEVICE'), margin, 1157);
       ctx.textAlign = 'right';
-      ctx.fillText('NO RIGHT ANSWERS. TAKE YOUR TIME.', width - margin, 1157);
+      ctx.fillText(uiCopy('没有标准答案，按你的节奏。', 'NO RIGHT ANSWERS. TAKE YOUR TIME.'), width - margin, 1157);
       ctx.textAlign = 'left';
 
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
@@ -2170,6 +2357,7 @@
   // 先看这份测试的历史列表，点其中一条才进入详细结果。
   function openRecordHistory(record) {
     if (!record || !els.recordsDetail || !els.recordsDetailContent) return false;
+    record = upgradeRecordInState(record);
     state.activeRecord = record;
     state.recordsDetailMode = 'history';
     const test = testById(record.testId);
@@ -2189,10 +2377,10 @@
 
   function openRecordDetail(record) {
     if (!record || !els.recordsDetail || !els.recordsDetailContent) return false;
+    record = upgradeRecordInState(record);
     state.activeRecord = record;
     state.recordsDetailMode = 'detail';
     els.recordsDetailContent.innerHTML = buildResultHtml(record);
-    syncDimensionLabelColumns(els.recordsDetailContent);
     bindResultActions(els.recordsDetailContent, record);
     if (els.recordsHead) els.recordsHead.hidden = true;
     if (els.recordFactor) els.recordFactor.hidden = true;
@@ -2248,7 +2436,6 @@
           });
         } else {
           els.recordsDetailContent.innerHTML = buildResultHtml(state.activeRecord);
-          syncDimensionLabelColumns(els.recordsDetailContent);
         }
         bindResultActions(els.recordsDetailContent, state.activeRecord);
       } else if (!els.recordsDetail || els.recordsDetail.hidden) {

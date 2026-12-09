@@ -119,16 +119,32 @@ test('SCL-90 总分、因子分与安全提示正确', () => {
   const low = engine.scoreTest('scl90', questions.map(() => 1));
   assert.equal(Number(low.displayValue), 90);
   assert.equal(low.bandKey, 'low');
+  assert.equal(low.severity, 0);
   assert.equal(low.screening, false);
   assert.equal(low.dimensions.length, 10);
   low.dimensions.forEach((dimension) => assert.equal(dimension.mean, 1));
-  assert.equal(low.chart.type, 'radar');
+  assert.equal(low.chart.type, 'ranking');
+  assert.equal(low.chart.items.length, 10);
+  assert.equal(low.chart.min, 1);
+  assert.equal(low.chart.max, 5);
+  assert.equal(low.chart.reference, 2);
+  low.chart.items.forEach((item) => assert.equal(item.over, false));
+  assert.equal(low.chart.items.find((item) => item.key === 'OBS').label, '强迫症状');
+  assert.equal(low.chart.items.find((item) => item.key === 'OTH').additional, true);
 
   const high = engine.scoreTest('scl90', questions.map(() => 5));
   assert.equal(Number(high.displayValue), 450);
   assert.equal(high.bandKey, 'severe');
+  assert.equal(high.severity, 4);
   assert.equal(high.screening, true);
   high.dimensions.forEach((dimension) => assert.equal(dimension.mean, 5));
+  high.chart.items.forEach((item) => assert.equal(item.over, true));
+
+  // 均分正好 2.00 也算达到阳性界值，不能再报「没有偏高的条目」。
+  const atLine = engine.scoreTest('scl90', questions.map(() => 2));
+  assert.equal(atLine.chart.items.every((item) => item.over === true), true);
+  assert.equal(atLine.dimensions.every((dimension) => dimension.highlight === true), true);
+  assert.match(atLine.summary, /达到 2 分阳性界值/);
 
   const safetyAnswers = questions.map(() => 1);
   safetyAnswers[14] = 3;
@@ -314,6 +330,7 @@ test('BDI-II 总分边界、分级与自伤提示正确', () => {
   const zero = engine.scoreTest('bdi2', questions.map(() => 0));
   assert.equal(Number(zero.displayValue), 0);
   assert.equal(zero.bandKey, 'minimal');
+  assert.equal(zero.severity, 0);
   assert.equal(zero.chart.type, 'gauge');
   assert.equal(zero.dimensions.length, 21);
 
@@ -321,11 +338,14 @@ test('BDI-II 总分边界、分级与自伤提示正确', () => {
   assert.equal(engine.scoreTest('bdi2', questions.map((_, i) => (i < 14 ? 1 : 0))).bandKey, 'mild');
   // BDI-II 共 21 题：28 分为中度上限，29 分为重度起点（每题选项 0–3）
   assert.equal(engine.scoreTest('bdi2', questions.map((_, i) => (i < 14 ? 2 : 0))).bandKey, 'moderate');
+  assert.equal(engine.scoreTest('bdi2', questions.map((_, i) => (i < 14 ? 1 : 0))).severity, 1);
+  assert.equal(engine.scoreTest('bdi2', questions.map((_, i) => (i < 14 ? 2 : 0))).severity, 2);
   assert.equal(engine.scoreTest('bdi2', questions.map((_, i) => (i < 14 ? 2 : i === 14 ? 1 : 0))).bandKey, 'severe');
 
   const all = engine.scoreTest('bdi2', questions.map(() => 3));
   assert.equal(Number(all.displayValue), 63);
   assert.equal(all.bandKey, 'severe');
+  assert.equal(all.severity, 4);
   assert.equal(all.safety, true);
   assert.match(all.note, /12356/);
 });
